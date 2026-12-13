@@ -1,183 +1,131 @@
 <template>
-  <div class="min-h-screen bg-gray-50 flex flex-col justify-between select-none">
-    <!-- Barra superior morado oscuro (indigo-900) -->
-    <header class="bg-indigo-900 text-white px-4 py-3.5 flex items-center justify-between shadow-md">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-full bg-purple-700 flex items-center justify-center text-white shadow-inner">
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M5.5 16a3.5 3.5 0 01-.369-6.98 4 4 0 117.753-1.977A4.5 4.5 0 1113.5 16h-8z" />
-          </svg>
-        </div>
-        <span class="text-xl font-black tracking-wide">Leo Ideas</span>
-      </div>
-
-      <div v-if="salaActiva" class="bg-indigo-800 text-yellow-300 font-mono font-bold text-sm px-3 py-1 rounded-lg">
-        Sala {{ salaActiva }}
-      </div>
-    </header>
-
-    <!-- Contenido principal según la etapa -->
-    <main class="flex-1 max-w-md w-full mx-auto p-4 flex flex-col justify-center">
+  <!-- UI-12: rework UI/UX de la pantalla del estudiante (celular, mobile-first, marca Leo). -->
+  <div class="la-pant min-h-screen flex flex-col font-cuerpo text-leo-texto select-none">
+    <main class="flex-1 w-full max-w-md mx-auto px-5 py-6 flex flex-col text-left">
       <!-- AVISO: ACTIVIDAD TERMINADA -->
-      <section v-if="actividadTerminada" class="bg-white rounded-3xl shadow-lg border border-yellow-200 p-6 text-center animate-fade-in">
-        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-yellow-100 text-yellow-700 flex items-center justify-center text-3xl">
-          ℹ️
-        </div>
-        <h2 class="text-2xl font-bold text-gray-800 mb-2">La actividad terminó</h2>
-        <p class="text-gray-600 mb-6 text-sm">
-          El aula cerró la sesión o la pantalla ya no está disponible.
-        </p>
-        <button
-          type="button"
-          class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3.5 px-6 rounded-2xl shadow-md transition-colors text-base"
-          data-test="btn-volver-inicio"
-          @click="volverAlInicio"
-        >
-          Volver al inicio
-        </button>
+      <section v-if="actividadTerminada" class="flex-1 flex flex-col items-center justify-center text-center">
+        <LeoPersonaje :tamano="120" estado="neutro" decorativo />
+        <h2 class="mt-3 font-display font-bold text-2xl text-leo-tinta">La actividad terminó</h2>
+        <p class="mt-2 mb-6">La profesora cerró la sala. ¡Gracias por participar!</p>
+        <LeoBoton ancho data-test="btn-volver-inicio" @click="volverAlInicio">Volver al inicio</LeoBoton>
       </section>
 
-      <!-- 1. FORMULARIO DE INGRESO (Antes de unirse) -->
-      <section v-else-if="!unidoASala" class="bg-white rounded-3xl shadow-lg border border-purple-100 p-6 sm:p-8">
-        <div class="text-center mb-6">
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-800 mb-1">
-            Bienvenido a Leo Perfecto
-          </h1>
-          <p class="text-sm text-gray-500">
-            {{ tieneSalaPrevia ? 'Únete a la actividad con tu alias' : 'Ingresa el código de tu clase y tu alias' }}
-          </p>
+      <!-- 1. INGRESO -->
+      <template v-else-if="!unidoASala">
+        <div class="flex items-center gap-3 mt-2 mb-5">
+          <LeoPersonaje :tamano="84" estado="saluda" animar-al-entrar decorativo class="flex-none" />
+          <div>
+            <h1 class="font-display font-bold text-2xl text-leo-tinta">Leo Ideas</h1>
+            <p>{{ tieneSalaPrevia ? 'Únete a la actividad de tu clase' : 'Ingresa el código de tu clase y tu apodo' }}</p>
+          </div>
         </div>
 
-        <form @submit.prevent="unirse">
-          <!-- Campo Código (solo si no viene fijado por URL) -->
+        <form class="la-tarjeta" @submit.prevent="unirse">
+          <span v-if="tieneSalaPrevia" class="la-sala">Sala {{ salaActiva }}</span>
+
+          <!-- Código (solo si no viene en el enlace) -->
           <div v-if="!tieneSalaPrevia" class="mb-4">
-            <label for="campo-codigo" class="block text-sm font-bold text-gray-700 mb-1">
-              Código de sesión (6 dígitos)
-            </label>
+            <label for="campo-codigo" class="block mb-1.5 font-display font-semibold text-leo-tinta">Código de la sala (6 números)</label>
             <input
               id="campo-codigo"
               v-model="codigoIngresado"
               type="text"
               inputmode="numeric"
+              autocomplete="off"
               maxlength="6"
-              placeholder="Ej: 123456"
-              class="w-full text-center text-xl font-mono tracking-widest p-3 border-2 border-gray-300 rounded-2xl focus:border-purple-600 focus:outline-none"
+              placeholder="000000"
+              class="la-campo w-full text-center text-xl font-bold tracking-widest p-3"
               required
             />
           </div>
 
-          <!-- Campo Alias -->
-          <div class="mb-6">
-            <label for="campo-alias" class="block text-sm font-bold text-gray-700 mb-1">
-              Tu nombre o alias (máx 14 caracteres)
-            </label>
+          <label for="campo-alias" class="block mb-1.5 font-display font-semibold text-leo-tinta">Tu apodo</label>
+          <div class="relative">
             <input
               id="campo-alias"
               v-model="alias"
               type="text"
+              autocomplete="off"
               maxlength="14"
-              placeholder="Ej: Sofia"
-              class="w-full text-xl p-3 border-2 border-purple-200 rounded-2xl focus:border-purple-600 focus:outline-none"
+              placeholder="Ej: Sofi"
+              aria-describedby="ayuda-alias"
+              class="la-campo w-full text-xl pl-3 pr-14 py-3"
               required
             />
-            <div class="text-right text-xs text-gray-400 mt-1">
-              {{ alias.length }}/14
-            </div>
+            <span class="absolute right-3 bottom-2 text-xs text-leo-suave">{{ alias.length }}/14</span>
           </div>
-
-          <p v-if="errorIngreso" class="text-sm text-red-600 mb-4 text-center font-semibold">
-            {{ errorIngreso }}
+          <p id="ayuda-alias" class="mt-2 mb-4 text-sm text-leo-suave">
+            Usa un apodo: se verá en la pantalla de la sala. Tus respuestas son anónimas.
           </p>
 
-          <button
-            type="submit"
-            :disabled="!formularioValido || conectando"
-            class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 px-6 rounded-2xl text-xl shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            data-test="btn-entrar-sala"
-          >
-            {{ conectando ? 'Conectando…' : 'Entrar' }}
-          </button>
+          <p v-if="errorIngreso" class="mb-4 text-sm text-center font-semibold la-error" role="alert">{{ errorIngreso }}</p>
+
+          <LeoBoton type="submit" ancho :disabled="!formularioValido || conectando" data-test="btn-entrar-sala">
+            {{ conectando ? 'Conectando…' : 'Entrar a la sala' }}
+          </LeoBoton>
         </form>
-      </section>
+      </template>
 
-      <!-- 2. LOBBY: Esperando a que comience la pregunta -->
-      <section v-else-if="fase === 'lobby'" class="bg-white rounded-3xl shadow-lg border border-purple-100 p-6 text-center">
-        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center text-3xl animate-bounce">
-          💡
-        </div>
-        <h2 class="text-2xl font-bold text-gray-800 mb-2">¡Ya estás dentro, {{ alias }}!</h2>
-        <div class="bg-purple-50 rounded-2xl p-4 text-sm text-purple-900 mb-6 text-left">
-          <p class="font-bold mb-1">¿Cómo se juega?</p>
-          <p>
-            Tu profesora proyectará una pregunta en la pantalla grande. Cuando empiece, podrás escribir una palabra o idea clave para armar la nube colaborativa.
-          </p>
-        </div>
-        <div class="flex items-center justify-center gap-2 text-purple-700 font-semibold animate-pulse text-base">
-          <span>●</span>
-          <span>Espera a que inicie la pregunta…</span>
-        </div>
-      </section>
-
-      <!-- 3. PREGUNTA: Escribir y enviar respuesta -->
-      <section v-else-if="fase === 'pregunta'" class="bg-white rounded-3xl shadow-lg border border-purple-100 p-6">
-        <div class="text-center mb-6">
-          <span class="text-xs font-bold uppercase tracking-widest text-purple-600 bg-purple-100 px-3 py-1 rounded-full inline-block mb-2">
-            Pregunta
-          </span>
-          <h2 class="text-xl sm:text-2xl font-black text-gray-900">
-            {{ preguntaActual }}
-          </h2>
-        </div>
-
-        <div v-if="respuestaEnviada" class="bg-green-50 border border-green-200 rounded-2xl p-5 text-center text-green-900">
-          <p class="text-2xl mb-1">✓</p>
-          <p class="font-bold text-lg">¡Respuesta enviada!</p>
-          <p class="text-sm mt-1 text-green-700">Tu aporte: <strong>{{ textoRespuesta }}</strong></p>
-          <p class="text-xs text-green-600 mt-3">Espera a que la profesora muestre los resultados.</p>
-        </div>
-
-        <form v-else @submit.prevent="enviarRespuesta">
-          <label for="campo-respuesta" class="block text-sm font-bold text-gray-700 mb-2">
-            Tu palabra o idea (máx 20 caracteres)
-          </label>
-          <input
-            id="campo-respuesta"
-            v-model="textoRespuesta"
-            type="text"
-            maxlength="20"
-            placeholder="Ej: Perseverancia"
-            class="w-full text-xl p-3.5 border-2 border-purple-200 rounded-2xl focus:border-purple-600 focus:outline-none mb-1"
-            required
-          />
-          <div class="text-right text-xs text-gray-400 mb-6">
-            {{ textoRespuesta.length }}/20
-          </div>
-
-          <button
-            type="submit"
-            :disabled="!textoRespuesta.trim()"
-            class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 px-6 rounded-2xl text-xl shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            data-test="btn-enviar-respuesta"
-          >
-            Enviar
-          </button>
-        </form>
-      </section>
-
-      <!-- 4. MOSTRAR: Mirar la pantalla -->
-      <section v-else-if="fase === 'mostrar'" class="bg-white rounded-3xl shadow-lg border border-purple-100 p-8 text-center animate-fade-in">
-        <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center text-4xl shadow-inner">
-          👀
-        </div>
-        <h2 class="text-3xl font-black text-gray-900 mb-2">
-          ¡Mira la pantalla!
-        </h2>
-        <p class="text-gray-600 text-base mb-4">
-          La nube de palabras se está armando en vivo con las respuestas de toda la clase.
+      <!-- 2. ESPERA: la sala aún no lanza la pregunta (o el proyector todavía no aparece) -->
+      <section v-else-if="fase === 'lobby'" class="flex-1 flex flex-col items-center justify-center text-center" role="status">
+        <LeoPersonaje :tamano="120" estado="carga" decorativo />
+        <h2 class="mt-3 font-display font-bold text-2xl text-leo-tinta">Esperando a la profesora…</h2>
+        <p class="mt-2">
+          Ya estás dentro, <strong class="text-leo-tinta">{{ alias }}</strong>.
+          {{ esperandoProyector
+            ? 'La pantalla de la sala aún no se conecta. Cuando la profesora la abra, la pregunta aparecerá aquí.'
+            : 'La pregunta aparecerá aquí cuando la profesora la lance.' }}
         </p>
-        <div class="bg-purple-50 text-purple-800 text-xs sm:text-sm font-semibold rounded-xl py-2 px-4 inline-block">
-          Tu respuesta: {{ textoRespuesta || 'Enviada' }}
-        </div>
+        <p class="la-info mt-5">Mantén esta pantalla abierta.</p>
+      </section>
+
+      <!-- 3. PREGUNTA -->
+      <section v-else-if="fase === 'pregunta'" class="flex-1 flex flex-col">
+        <template v-if="respuestaEnviada">
+          <div class="flex-1 flex flex-col items-center justify-center text-center" role="status">
+            <span class="la-ok" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10" /></svg>
+            </span>
+            <h2 class="mt-3 font-display font-bold text-2xl text-leo-tinta">¡Respuesta enviada!</h2>
+            <p class="mt-1">Tu aporte: <strong class="text-leo-tinta">{{ textoRespuesta }}</strong></p>
+            <p class="la-info mt-5">Mira la pantalla de la sala: la profesora mostrará los resultados.</p>
+          </div>
+        </template>
+        <template v-else>
+          <span class="la-etiqueta self-start">Pregunta</span>
+          <h2 class="mt-3 mb-5 font-display font-bold text-2xl leading-snug text-leo-tinta">{{ preguntaActual }}</h2>
+          <form class="la-tarjeta" @submit.prevent="enviarRespuesta">
+            <label for="campo-respuesta" class="block mb-1.5 font-display font-semibold text-leo-tinta">Tu respuesta</label>
+            <div class="relative">
+              <input
+                id="campo-respuesta"
+                v-model="textoRespuesta"
+                type="text"
+                autocomplete="off"
+                maxlength="20"
+                placeholder="Ej: Perseverancia"
+                aria-describedby="ayuda-respuesta"
+                class="la-campo w-full text-xl pl-3 pr-14 py-3"
+                required
+              />
+              <span class="absolute right-3 bottom-2 text-xs text-leo-suave">{{ textoRespuesta.length }}/20</span>
+            </div>
+            <p id="ayuda-respuesta" class="mt-2 mb-4 text-sm text-leo-suave">
+              Una palabra o frase corta. Solo puedes enviar una respuesta.
+            </p>
+            <LeoBoton type="submit" ancho :disabled="!textoRespuesta.trim()" data-test="btn-enviar-respuesta">
+              Enviar respuesta
+            </LeoBoton>
+          </form>
+        </template>
+      </section>
+
+      <!-- 4. RESULTADOS: mirar la pantalla -->
+      <section v-else-if="fase === 'mostrar'" class="flex-1 flex flex-col items-center justify-center text-center" role="status">
+        <LeoPersonaje :tamano="120" estado="explica" decorativo />
+        <h2 class="mt-3 font-display font-bold text-2xl text-leo-tinta">¡Mira la pantalla!</h2>
+        <p class="mt-2">La nube de palabras de toda la clase se muestra en la pantalla de la sala.</p>
+        <p class="la-info mt-5">Tu respuesta: <strong class="ml-1 text-leo-tinta">{{ textoRespuesta || 'enviada' }}</strong></p>
       </section>
     </main>
   </div>
@@ -185,9 +133,12 @@
 
 <script>
 import { supabase } from '../../utils/supabaseClient'
+import LeoPersonaje from '../base/LeoPersonaje.vue'
+import LeoBoton from '../base/LeoBoton.vue'
 
 export default {
   name: 'LeoIdeasAlumno',
+  components: { LeoPersonaje, LeoBoton },
   props: {
     codigoSalaInicial: {
       type: String,
@@ -208,6 +159,8 @@ export default {
       respuestaEnviada: false,
       actividadTerminada: false,
       proyectorVisto: false,
+      // UI-12: el proyector aún no aparece (se muestra "esperando", ya no "la actividad terminó")
+      esperandoProyector: false,
       canalSala: null,
       timerEsperaProyector: null,
       alumnoId: `alm_${Math.random().toString(36).slice(2, 10)}`
@@ -279,6 +232,7 @@ export default {
 
       if (hayProyector) {
         this.proyectorVisto = true
+        this.esperandoProyector = false
         this.limpiarTimer()
       } else if (this.proyectorVisto) {
         // Estaba conectado y desapareció
@@ -290,7 +244,11 @@ export default {
       // Esperar ~5 segundos para dar tiempo al primer sync
       this.timerEsperaProyector = setTimeout(() => {
         if (!this.proyectorVisto) {
-          this.actividadTerminada = true
+          // UI-12: antes se daba por terminada la actividad si el proyector no aparecía en 5 s,
+          // aunque la sala solo estuviera tardando en conectar. Ahora se sigue esperando y
+          // solo termina si el proyector estuvo y se fue, o si llega la fase 'finalizada'.
+          // this.actividadTerminada = true
+          this.esperandoProyector = true
         }
       }, 5000)
     },
@@ -352,3 +310,23 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+/* UI-12: estilos de la pantalla del estudiante (marca Leo) */
+.la-pant { background: #e7f0fa; }
+.la-tarjeta { background: #ffffff; border: 1px solid #d9e4f1; border-radius: 1.25rem; padding: 1.1rem; }
+.la-sala {
+  display: inline-block; margin-bottom: 0.9rem; padding: 0.25rem 0.7rem; border-radius: 9999px;
+  background: #e4f0fb; color: #1b4f9e; font-family: 'Lexend', system-ui, sans-serif; font-weight: 700; font-size: 0.85rem;
+}
+.la-etiqueta {
+  display: inline-block; padding: 0.3rem 0.8rem; border-radius: 9999px; background: #e4f0fb; color: #1b4f9e;
+  font-family: 'Lexend', system-ui, sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.la-campo { background: #ffffff; border: 2px solid #d9e4f1; border-radius: 0.875rem; color: #14233b; }
+.la-campo:focus { outline: 3px solid #14233b; outline-offset: 2px; border-color: #2568c4; }
+.la-campo::placeholder { color: #8391a6; }
+.la-info { background: #ffffff; border-radius: 0.875rem; padding: 0.65rem 0.9rem; font-size: 0.95rem; color: #14233b; }
+.la-ok { width: 4rem; height: 4rem; border-radius: 9999px; display: grid; place-items: center; background: #dff1e6; color: #1f7a47; }
+.la-error { color: #c2382d; }
+</style>

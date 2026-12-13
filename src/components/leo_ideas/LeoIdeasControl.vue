@@ -1,156 +1,91 @@
 <template>
-  <div class="max-w-md mx-auto px-4 py-6 select-none">
-    <!-- Encabezado con estado de conexión de la pantalla -->
-    <div class="flex items-center justify-between mb-6">
-      <button
-        type="button"
-        class="text-gray-600 hover:text-gray-800 font-semibold py-2 px-3 rounded-xl hover:bg-gray-100 transition-colors"
-        @click="$emit('volver')"
-      >
-        ← Leo Dash
-      </button>
+  <!-- UI-12: rework UI/UX del control de Leo Ideas (celular de la docente). Las fases se muestran como pasos
+       y solo la siguiente acción va destacada. El botón "← Leo Dash" propio se quitó porque la barra
+       superior de la app ya trae "atrás" hacia Leo Dash (meta.atras de la ruta). -->
+  <div class="max-w-md mx-auto px-4 py-5 text-left font-cuerpo text-leo-texto select-none">
+    <!-- Conexión con el proyector -->
+    <p class="flex items-center gap-2 mb-4 text-sm text-leo-suave" role="status">
+      <span class="lc-punto" :class="{ 'lc-punto--on': proyectorConectado }" aria-hidden="true"></span>
+      <template v-if="proyectorConectado">
+        Proyector conectado<template v-if="codigoSala"> · sala <strong class="text-leo-tinta">{{ codigoSala }}</strong></template>
+      </template>
+      <template v-else>Abre Leo Ideas en el computador de la sala (Leo Aula)</template>
+    </p>
 
-      <!-- Indicador de conexión con el proyector -->
-      <div
-        class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border"
-        :class="proyectorConectado
-          ? 'bg-green-50 text-green-800 border-green-200'
-          : 'bg-yellow-50 text-yellow-800 border-yellow-200'"
+    <!-- Pasos -->
+    <ol class="lc-pasos mb-5" aria-label="Etapas de la actividad">
+      <li
+        v-for="(paso, i) in pasos"
+        :key="paso"
+        :class="{ 'lc-hecho': i < indicePaso, 'lc-actual': i === indicePaso }"
+        :aria-current="i === indicePaso ? 'step' : null"
       >
-        <span
-          class="w-2.5 h-2.5 rounded-full"
-          :class="proyectorConectado ? 'bg-green-500' : 'bg-yellow-500 animate-pulse'"
-        ></span>
-        <span>
-          Pantalla del aula: {{ proyectorConectado ? 'conectada' : 'desconectada' }}
+        <span class="lc-circulo" aria-hidden="true">
+          <svg v-if="i < indicePaso" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10" /></svg>
+          <template v-else>{{ i + 1 }}</template>
         </span>
+        {{ paso }}
+      </li>
+    </ol>
+
+    <!-- Resumen en vivo -->
+    <div v-if="fase !== 'reposo' && fase !== 'inicial'" class="grid grid-cols-2 gap-3 mb-4 text-center">
+      <div class="lc-kpi">
+        <p class="font-display font-bold text-3xl text-leo-tinta">{{ totalAlumnos }}</p>
+        <p class="text-sm text-leo-suave">en la sala</p>
+      </div>
+      <div class="lc-kpi">
+        <p class="font-display font-bold text-3xl text-leo-tinta">{{ totalRespuestas }}</p>
+        <p class="text-sm text-leo-suave">respuestas</p>
       </div>
     </div>
 
-    <!-- Título y código de sesión si existe -->
-    <div class="bg-white rounded-3xl shadow-md border border-purple-100 p-6 mb-6">
-      <div class="flex items-center justify-between mb-2">
-        <h1 class="text-2xl font-bold text-gray-800">Control Leo Ideas</h1>
-        <span
-          v-if="codigoSala"
-          class="bg-purple-100 text-purple-900 font-mono font-black px-3 py-1 rounded-xl text-base"
-        >
-          #{{ codigoSala }}
-        </span>
-      </div>
-      <p class="text-sm text-gray-500 mb-4">
-        Escribe la pregunta y avanza cada etapa en orden.
-      </p>
-
-      <!-- Resumen en vivo de la sala -->
-      <div v-if="fase !== 'reposo' && fase !== 'inicial'" class="grid grid-cols-2 gap-3 pt-3 border-t border-gray-100 text-center">
-        <div class="bg-purple-50 p-3 rounded-2xl">
-          <p class="text-xs font-semibold text-purple-700 uppercase">Alumnos</p>
-          <p class="text-2xl font-black text-purple-900">{{ totalAlumnos }}</p>
-        </div>
-        <div class="bg-purple-50 p-3 rounded-2xl">
-          <p class="text-xs font-semibold text-purple-700 uppercase">Respuestas</p>
-          <p class="text-2xl font-black text-purple-900">{{ totalRespuestas }}</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Caja de texto para la pregunta -->
-    <div class="bg-white rounded-3xl shadow-md border border-gray-100 p-6 mb-6">
-      <label for="pregunta-actividad" class="block text-sm font-bold text-gray-700 mb-2">
-        Pregunta para los estudiantes
-      </label>
+    <!-- Pregunta -->
+    <label for="pregunta-actividad" class="block mb-1.5 font-display font-semibold text-leo-tinta">Pregunta</label>
+    <div class="relative mb-5">
       <textarea
         id="pregunta-actividad"
         v-model="pregunta"
         rows="3"
         maxlength="120"
         placeholder="Ej: ¿Qué palabra resume la lectura?"
-        class="w-full text-base sm:text-lg p-3 border-2 border-purple-200 rounded-2xl focus:border-purple-600 focus:outline-none transition-colors resize-none disabled:bg-gray-100"
+        class="lc-campo w-full text-lg p-3 pb-6 resize-none"
         :disabled="fase === 'mostrar' || fase === 'pregunta'"
       ></textarea>
-      <div class="flex justify-between items-center text-xs text-gray-400 mt-1">
-        <span>Máximo 120 caracteres</span>
-        <span>{{ pregunta.length }}/120</span>
-      </div>
+      <span class="absolute right-3 bottom-3 text-xs text-leo-suave">{{ pregunta.length }}/120</span>
     </div>
 
-    <!-- 4 Botones en orden secuencial -->
+    <!-- Acciones: la siguiente va destacada; los botones conservan su data-test -->
     <div class="space-y-3">
-      <!-- 1. LOBBY -->
-      <button
-        type="button"
-        class="w-full py-4 px-6 rounded-2xl text-lg font-bold shadow-md transition-all flex items-center justify-between"
-        :class="puedeIniciarLobby
-          ? 'bg-purple-600 hover:bg-purple-700 text-white'
-          : 'bg-gray-200 text-gray-400 cursor-not-allowed'"
-        :disabled="!puedeIniciarLobby"
-        data-test="btn-ctrl-lobby"
-        @click="accionLobby"
-      >
-        <span>1. Lobby</span>
-        <span class="text-sm font-normal opacity-80">
-          {{ fase === 'lobby' ? '● En pantalla' : 'Abrir sala y QR' }}
-        </span>
-      </button>
-
-      <!-- 2. PREGUNTA -->
-      <button
-        type="button"
-        class="w-full py-4 px-6 rounded-2xl text-lg font-bold shadow-md transition-all flex items-center justify-between"
-        :class="puedeLanzarPregunta
-          ? 'bg-purple-600 hover:bg-purple-700 text-white'
-          : 'bg-gray-200 text-gray-400 cursor-not-allowed'"
-        :disabled="!puedeLanzarPregunta"
-        data-test="btn-ctrl-pregunta"
-        @click="accionPregunta"
-      >
-        <span>2. Pregunta</span>
-        <span class="text-sm font-normal opacity-80">
-          {{ fase === 'pregunta' ? '● Respondiendo' : 'Lanzar al aula' }}
-        </span>
-      </button>
-
-      <!-- 3. MOSTRAR -->
-      <button
-        type="button"
-        class="w-full py-4 px-6 rounded-2xl text-lg font-bold shadow-md transition-all flex items-center justify-between"
-        :class="puedeMostrarNube
-          ? 'bg-purple-600 hover:bg-purple-700 text-white'
-          : 'bg-gray-200 text-gray-400 cursor-not-allowed'"
-        :disabled="!puedeMostrarNube"
-        data-test="btn-ctrl-mostrar"
-        @click="accionMostrar"
-      >
-        <span>3. Mostrar</span>
-        <span class="text-sm font-normal opacity-80">
-          {{ fase === 'mostrar' ? '● Nube visible' : 'Proyectar nube' }}
-        </span>
-      </button>
-
-      <!-- 4. FINALIZAR -->
-      <button
-        type="button"
-        class="w-full py-4 px-6 rounded-2xl text-lg font-bold shadow-md transition-all flex items-center justify-between"
-        :class="puedeFinalizar
-          ? 'bg-purple-600 hover:bg-purple-700 text-white'
-          : 'bg-gray-200 text-gray-400 cursor-not-allowed'"
-        :disabled="!puedeFinalizar"
-        data-test="btn-ctrl-finalizar"
-        @click="accionFinalizar"
-      >
-        <span>4. Finalizar</span>
-        <span class="text-sm font-normal opacity-80">Cerrar actividad</span>
-      </button>
+      <LeoBoton v-if="fase === 'reposo' || fase === 'inicial' || fase === 'finalizada'" ancho :disabled="!puedeIniciarLobby" data-test="btn-ctrl-lobby" @click="accionLobby">
+        {{ fase === 'finalizada' ? 'Abrir sala otra vez' : 'Abrir sala' }}
+      </LeoBoton>
+      <LeoBoton v-if="fase === 'lobby'" ancho :disabled="!puedeLanzarPregunta" data-test="btn-ctrl-pregunta" @click="accionPregunta">
+        Lanzar pregunta
+      </LeoBoton>
+      <LeoBoton v-if="fase === 'pregunta'" ancho :disabled="!puedeMostrarNube" data-test="btn-ctrl-mostrar" @click="accionMostrar">
+        Mostrar resultados
+      </LeoBoton>
+      <LeoBoton v-if="puedeFinalizar" variante="secundario" ancho :disabled="!puedeFinalizar" data-test="btn-ctrl-finalizar" @click="accionFinalizar">
+        Finalizar actividad
+      </LeoBoton>
     </div>
+    <p v-if="fase === 'reposo' || fase === 'inicial'" class="mt-3 text-sm text-center text-leo-suave">
+      Escribe la pregunta y abre la sala. Los pasos se habilitan en orden.
+    </p>
+    <p v-else-if="fase === 'finalizada'" class="mt-3 text-sm text-center text-leo-suave">
+      La actividad terminó. Puedes escribir otra pregunta y abrir la sala de nuevo.
+    </p>
   </div>
 </template>
 
 <script>
 import { supabase } from '../../utils/supabaseClient'
+import LeoBoton from '../base/LeoBoton.vue'
 
 export default {
   name: 'LeoIdeasControl',
+  components: { LeoBoton },
   props: {
     docenteId: {
       type: String,
@@ -166,10 +101,17 @@ export default {
       totalAlumnos: 0,
       totalRespuestas: 0,
       proyectorConectado: false,
-      canalControl: null
+      canalControl: null,
+      // UI-12: nombres de los pasos que se muestran arriba
+      pasos: ['Sala', 'Pregunta', 'Resultados', 'Fin']
     }
   },
   computed: {
+    // UI-12: paso actual (en reposo el paso 1 es el siguiente; al finalizar, todos quedan hechos)
+    indicePaso() {
+      const mapa = { reposo: 0, inicial: 0, lobby: 0, pregunta: 1, mostrar: 2, finalizada: 4 }
+      return this.fase in mapa ? mapa[this.fase] : 0
+    },
     puedeIniciarLobby() {
       // Habilitado si hay pregunta escrita y estamos en reposo, inicial o finalizada
       const tienePregunta = this.pregunta.trim().length > 0
@@ -268,3 +210,23 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+/* UI-12: estilos del control (marca Leo) */
+.lc-punto { width: 0.6rem; height: 0.6rem; border-radius: 9999px; background: #c98a00; flex: none; }
+.lc-punto--on { background: #1f7a47; }
+.lc-pasos { list-style: none; padding: 0; display: flex; justify-content: space-between; font-size: 0.75rem; color: #52627a; }
+.lc-pasos li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.lc-circulo {
+  width: 2rem; height: 2rem; border-radius: 9999px; display: grid; place-items: center;
+  background: #ffffff; border: 2px solid #d9e4f1; color: #52627a;
+  font-family: 'Lexend', system-ui, sans-serif; font-weight: 700; font-size: 0.85rem;
+}
+.lc-actual { color: #14233b; font-weight: 700; }
+.lc-actual .lc-circulo { background: #2568c4; border-color: #2568c4; color: #ffffff; }
+.lc-hecho .lc-circulo { background: #1f7a47; border-color: #1f7a47; color: #ffffff; }
+.lc-kpi { background: #ffffff; border: 2px solid #d9e4f1; border-radius: 1rem; padding: 0.6rem; }
+.lc-campo { background: #ffffff; border: 2px solid #d9e4f1; border-radius: 0.875rem; color: #14233b; }
+.lc-campo:focus { outline: 3px solid #14233b; outline-offset: 2px; border-color: #2568c4; }
+.lc-campo:disabled { background: #f1f5fa; color: #52627a; }
+</style>

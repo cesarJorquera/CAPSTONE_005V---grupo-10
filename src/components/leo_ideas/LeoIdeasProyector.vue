@@ -1,260 +1,191 @@
 <template>
-  <div class="min-h-screen bg-white flex flex-col justify-between text-gray-800 select-none">
-    <!-- Barra Superior: morado oscuro (indigo-900) -->
-    <header class="bg-indigo-900 text-white px-6 py-4 flex items-center justify-between shadow-md">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-full bg-purple-700 flex items-center justify-center text-white shadow-inner">
-          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M5.5 16a3.5 3.5 0 01-.369-6.98 4 4 0 117.753-1.977A4.5 4.5 0 1113.5 16h-8z" />
-          </svg>
-        </div>
-        <span class="text-2xl font-black tracking-wide">Leo Ideas</span>
+  <!-- UI-12: rework UI/UX del proyector de Leo Ideas (marca Leo, fondo claro de alto contraste para salas
+       iluminadas, letra grande, sin efectos hover porque se proyecta, Leo en reposo, sala y final). -->
+  <div class="li-proy min-h-screen flex flex-col text-leo-texto font-cuerpo select-none">
+    <!-- Barra superior: marca, código de sala y estado del celular de la docente -->
+    <header class="flex items-center justify-between gap-4 px-6 sm:px-8 py-3 bg-leo-papel border-b-2 border-leo-linea">
+      <div class="flex items-center gap-2.5">
+        <LeoPersonaje :tamano="34" estado="neutro" quieto decorativo />
+        <span class="font-display font-bold text-xl text-leo-tinta">Leo Ideas</span>
       </div>
-
-      <div class="flex items-center gap-4">
-        <div v-if="codigoSala" class="bg-indigo-800 border border-indigo-700 px-4 py-1.5 rounded-xl flex items-center gap-2">
-          <span class="text-indigo-200 text-sm font-semibold uppercase tracking-wider">Código de sala:</span>
-          <span class="text-2xl font-black tracking-widest text-yellow-300">{{ codigoSala }}</span>
-        </div>
-
-        <div class="flex items-center gap-2 text-xs">
-          <span
-            class="w-3 h-3 rounded-full"
-            :class="controlConectado ? 'bg-green-400 animate-pulse' : 'bg-gray-400'"
-          ></span>
-          <span class="text-indigo-200 hidden sm:inline">
-            {{ controlConectado ? 'Control conectado' : 'Sin control móvil' }}
-          </span>
-        </div>
+      <div class="flex items-center gap-5">
+        <p v-if="codigoSala" class="font-display font-semibold text-leo-suave">
+          Código de sala
+          <span class="ml-1.5 text-2xl font-extrabold tracking-wider text-leo-tinta">{{ codigoFormateado }}</span>
+        </p>
+        <p class="flex items-center gap-2 text-sm text-leo-suave" role="status">
+          <span class="li-punto" :class="{ 'li-punto--on': controlConectado }" aria-hidden="true"></span>
+          {{ controlConectado ? 'Celular conectado' : 'Sin celular · usa los controles de abajo' }}
+        </p>
       </div>
     </header>
 
-    <!-- Contenido Principal: adaptado para pantalla grande de proyector -->
-    <main class="flex-1 flex flex-col justify-center items-center p-6 sm:p-12 relative overflow-hidden">
-      <!-- 1. FASE INICIAL (Reposo) -->
-      <section v-if="fase === 'inicial'" class="text-center max-w-3xl animate-fade-in">
-        <div class="w-32 h-32 mx-auto mb-6 rounded-full bg-purple-700 flex items-center justify-center text-white shadow-2xl">
-          <svg class="w-20 h-20" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M5.5 16a3.5 3.5 0 01-.369-6.98 4 4 0 117.753-1.977A4.5 4.5 0 1113.5 16h-8z" />
-          </svg>
-        </div>
-        <h1 class="text-6xl sm:text-7xl font-black text-gray-900 tracking-tight mb-4">
-          Leo Ideas
-        </h1>
-        <p class="text-2xl sm:text-3xl text-gray-600 font-medium mb-8">
-          Lluvia de ideas interactiva para el aula
-        </p>
-        <div class="inline-block bg-purple-50 border border-purple-200 rounded-2xl px-6 py-4 text-purple-900 text-lg">
-          📱 Abre <strong>Leo Dash</strong> en tu celular o presiona <strong>Lobby</strong> abajo para comenzar.
+    <main class="flex-1 flex items-center justify-center px-6 sm:px-12 py-8 bg-leo-fondo overflow-hidden">
+      <!-- 1. REPOSO: pregunta y pasos -->
+      <section v-if="fase === 'inicial'" class="flex flex-col md:flex-row items-center gap-10 w-full max-w-5xl">
+        <LeoPersonaje :tamano="180" estado="saluda" animar-al-entrar decorativo class="flex-none" />
+        <div class="flex-1 w-full text-left">
+          <h1 class="font-display font-extrabold text-5xl sm:text-6xl text-leo-tinta">Leo Ideas</h1>
+          <p class="mt-1 mb-6 text-xl sm:text-2xl text-leo-suave">Lluvia de ideas en vivo para tu clase</p>
+
+          <label for="li-pregunta-proyector" class="block mb-1.5 font-display font-semibold text-leo-tinta">
+            Pregunta para la sala
+          </label>
+          <div class="relative">
+            <input
+              id="li-pregunta-proyector"
+              v-model="preguntaActual"
+              type="text"
+              maxlength="120"
+              placeholder="Ej: ¿Qué palabra resume la idea principal de la lectura?"
+              class="li-campo w-full text-xl sm:text-2xl pl-4 pr-20 py-3.5"
+              data-test="campo-pregunta-proyector"
+              @input="notificarEstadoControl"
+              @keydown.enter.prevent="iniciarDesdeProyector"
+            />
+            <span class="absolute right-3 bottom-2 text-xs text-leo-suave">{{ preguntaActual.length }}/120</span>
+          </div>
+
+          <ol class="my-6 space-y-2 text-lg">
+            <li class="flex items-start gap-3">
+              <span class="li-num" aria-hidden="true">1</span>
+              <span>Escribe la pregunta aquí o desde tu celular (Leo Dash → Leo Ideas).</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="li-num" aria-hidden="true">2</span>
+              <span>Abre la sala para que los estudiantes entren con el código QR.</span>
+            </li>
+          </ol>
+
+          <LeoBoton :disabled="!tienePregunta" data-test="btn-abrir-sala" @click="iniciarDesdeProyector">
+            Abrir sala
+          </LeoBoton>
         </div>
       </section>
 
-      <!-- 2. FASE LOBBY (Esperando participantes) -->
-      <section v-else-if="fase === 'lobby'" class="w-full max-w-5xl text-center">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-center mb-8">
-          <!-- Columna QR -->
-          <div class="flex flex-col items-center">
-            <div class="bg-white p-3 rounded-3xl border-4 border-indigo-900 shadow-xl inline-block">
-              <img
-                v-if="qrDataUrl"
-                :src="qrDataUrl"
-                alt="Código QR para unirse a Leo Ideas"
-                class="w-48 h-48 sm:w-56 sm:h-56"
-              />
-              <div v-else class="w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center text-gray-400">
-                Generando QR…
-              </div>
-            </div>
-            <p class="mt-3 text-sm font-bold text-gray-600">Escanea para entrar</p>
-          </div>
-
-          <!-- Columna Centro: Logo y Espera -->
-          <div class="flex flex-col items-center">
-            <div class="w-24 h-24 mb-3 rounded-full bg-purple-700 flex items-center justify-center text-white shadow-lg">
-              <svg class="w-14 h-14" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M5.5 16a3.5 3.5 0 01-.369-6.98 4 4 0 117.753-1.977A4.5 4.5 0 1113.5 16h-8z" />
-              </svg>
-            </div>
-            <h2 class="text-4xl font-extrabold text-gray-800 mb-2">Esperando participantes</h2>
-            <div class="text-2xl font-black text-purple-700 bg-purple-100 px-6 py-2 rounded-full">
-              {{ totalAlumnos }} {{ totalAlumnos === 1 ? 'participante' : 'participantes' }}
+      <!-- 2. SALA ABIERTA: QR, código y apodos -->
+      <section v-else-if="fase === 'lobby'" class="flex flex-col md:flex-row items-center gap-10 lg:gap-14 w-full max-w-6xl">
+        <div class="flex-none text-center">
+          <div class="inline-block bg-white p-3.5 rounded-2xl border-4 border-leo-tinta">
+            <img
+              v-if="qrDataUrl"
+              :src="qrDataUrl"
+              alt="Código QR para entrar a la sala de Leo Ideas"
+              class="w-56 h-56 lg:w-64 lg:h-64"
+            />
+            <div v-else class="w-56 h-56 lg:w-64 lg:h-64 flex items-center justify-center text-leo-suave">
+              Generando QR…
             </div>
           </div>
-
-          <!-- Columna Derecha: Código grande -->
-          <div class="flex flex-col items-center">
-            <div class="bg-purple-50 border-2 border-purple-300 rounded-3xl p-6 w-full max-w-xs shadow-md">
-              <p class="text-sm font-bold text-purple-800 uppercase tracking-wider mb-1">O entra con código:</p>
-              <p class="text-5xl font-black tracking-widest text-indigo-950 font-mono">{{ codigoSala }}</p>
-            </div>
-          </div>
+          <p class="mt-3 text-lg text-leo-suave">Escanea con tu celular</p>
         </div>
 
-        <!-- Píldoras de alumnos conectados -->
-        <div class="mt-6">
-          <p class="text-lg font-bold text-gray-500 mb-4 uppercase tracking-wider">
-            Alumnos en la sala:
+        <div class="flex-1 min-w-0 text-left">
+          <div class="flex items-center gap-4">
+            <LeoPersonaje :tamano="96" estado="saluda" decorativo class="flex-none" />
+            <p class="li-burbuja text-xl text-leo-tinta">¡Bienvenidos! Usen un apodo: se verá en la pantalla.</p>
+          </div>
+          <p class="mt-5 text-lg">
+            o entra en <strong class="text-leo-tinta">{{ hostApp }}</strong>, toca
+            <strong class="text-leo-tinta">Entrar con mi cuenta</strong> y escribe el código
           </p>
-          <div v-if="alumnosTotales.length === 0" class="text-gray-400 italic text-xl">
-            Aún no se ha unido ningún estudiante.
-          </div>
-          <div v-else class="flex flex-wrap justify-center gap-3 max-h-60 overflow-y-auto p-2">
-            <span
-              v-for="(alumno, idx) in alumnosTotales"
-              :key="idx"
-              class="rounded-full bg-purple-50 text-purple-900 border border-purple-200 px-5 py-2 text-xl font-bold shadow-sm"
-            >
-              {{ alumno }}
-            </span>
-          </div>
+          <p class="font-display font-extrabold text-6xl lg:text-7xl tracking-wider text-leo-tinta">{{ codigoFormateado }}</p>
+
+          <p class="mt-4 mb-3 text-2xl text-leo-tinta" role="status">
+            <span class="font-display font-bold text-3xl text-leo-azul">{{ totalAlumnos }}</span>
+            {{ totalAlumnos === 1 ? 'estudiante en la sala' : 'estudiantes en la sala' }}
+          </p>
+          <p v-if="totalAlumnos === 0" class="text-lg text-leo-suave">Aún no entra nadie. Muestren el QR a la sala.</p>
+          <ul v-else class="flex flex-wrap gap-2" aria-label="Apodos en la sala">
+            <li v-for="(alumno, idx) in alumnosVisibles" :key="idx" class="li-chip">{{ alumno }}</li>
+            <li v-if="alumnosOcultos > 0" class="li-chip li-chip--mas">+{{ alumnosOcultos }}</li>
+          </ul>
         </div>
       </section>
 
-      <!-- 3. FASE PREGUNTA (Respondiendo) -->
-      <section v-else-if="fase === 'pregunta'" class="w-full max-w-4xl text-center">
-        <div class="mb-12">
-          <span class="text-base font-bold uppercase tracking-widest text-purple-600 bg-purple-100 px-4 py-1.5 rounded-full inline-block mb-4">
-            Pregunta en curso
-          </span>
-          <h2 class="text-5xl sm:text-6xl font-black text-gray-900 leading-tight">
-            {{ preguntaActual }}
-          </h2>
-        </div>
-
-        <!-- Marcador y barra de progreso -->
-        <div class="max-w-xl mx-auto bg-gray-50 border border-gray-200 rounded-3xl p-6 shadow-sm">
-          <div class="text-2xl sm:text-3xl font-extrabold text-gray-700 mb-3">
-            {{ totalRespuestas }} de {{ totalAlumnos }} respondieron
-          </div>
-          <div class="w-full bg-gray-200 rounded-full h-6 overflow-hidden">
-            <div
-              class="bg-purple-600 h-6 rounded-full transition-all duration-500 ease-out"
-              :style="{ width: porcentajeRespuestas + '%' }"
-            ></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. FASE MOSTRAR (Nube de palabras) -->
-      <section v-else-if="fase === 'mostrar'" class="w-full max-w-6xl flex flex-col items-center">
-        <!-- Pregunta animada en la parte superior -->
-        <div class="text-center mb-8 transform transition-all duration-700 ease-in-out">
-          <span class="text-xs font-bold uppercase tracking-widest text-purple-600 bg-purple-100 px-3 py-1 rounded-full mb-2 inline-block">
-            Resultados de la sala
-          </span>
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900">
-            {{ preguntaActual }}
-          </h2>
-        </div>
-
-        <!-- Nube de palabras -->
-        <div class="w-full bg-purple-50 rounded-3xl p-8 sm:p-12 border-2 border-purple-100 shadow-inner min-h-64 flex flex-wrap items-center justify-center gap-6">
-          <div v-if="nubePalabras.length === 0" class="text-gray-400 italic text-2xl">
-            No se recibieron respuestas en esta ronda.
-          </div>
-          <span
-            v-for="(item, idx) in nubePalabras"
-            :key="idx"
-            class="font-black leading-tight transition-transform duration-300 hover:scale-110 cursor-default"
-            :class="item.colorClase"
-            :style="{ fontSize: item.fontSizeRem + 'rem' }"
-          >
-            {{ item.textoOriginal }}
-          </span>
-        </div>
-
-        <div class="mt-4 text-gray-500 text-sm font-semibold">
-          Total de respuestas recibidas: {{ totalRespuestas }}
-        </div>
-      </section>
-
-      <!-- 5. FASE FINALIZADA -->
-      <section v-else-if="fase === 'finalizada'" class="text-center max-w-2xl">
-        <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-green-100 text-green-700 flex items-center justify-center text-4xl shadow-md">
-          ✓
-        </div>
-        <h2 class="text-4xl sm:text-5xl font-black text-gray-900 mb-3">
-          ¡Actividad finalizada!
+      <!-- 3. PREGUNTA EN CURSO -->
+      <section v-else-if="fase === 'pregunta'" class="w-full max-w-5xl text-center">
+        <span class="li-etiqueta">Pregunta en curso</span>
+        <h2 class="mt-5 mb-10 font-display font-extrabold text-5xl sm:text-6xl leading-tight text-leo-tinta">
+          {{ preguntaActual }}
         </h2>
-        <p class="text-xl text-gray-600 mb-6">
-          Las respuestas se mostraron con éxito. Puedes iniciar otra ronda cuando quieras.
+        <div class="max-w-xl mx-auto bg-white border-2 border-leo-linea rounded-3xl px-7 py-6">
+          <p class="mb-3 font-display font-semibold text-3xl text-leo-tinta" role="status">
+            <span class="text-leo-azul">{{ totalRespuestas }}</span> de {{ totalAlumnos }} respondieron
+          </p>
+          <div class="h-5 rounded-full bg-leo-linea overflow-hidden" aria-hidden="true">
+            <div class="li-barra h-full rounded-full bg-leo-azul" :style="{ width: porcentajeRespuestas + '%' }"></div>
+          </div>
+        </div>
+        <p class="mt-4 text-lg text-leo-suave">Responde desde tu celular · una palabra o frase corta</p>
+      </section>
+
+      <!-- 4. RESULTADOS: nube ordenada por frecuencia (MEJ-12). Sin Leo, para no competir con las respuestas. -->
+      <section v-else-if="fase === 'mostrar'" class="w-full max-w-6xl text-center">
+        <span class="li-etiqueta">Resultados de la sala</span>
+        <h2 class="mt-3 mb-5 font-display font-bold text-3xl sm:text-4xl text-leo-tinta">{{ preguntaActual }}</h2>
+        <div class="li-nube bg-white border-2 border-leo-linea rounded-3xl px-8 py-8">
+          <p v-if="nubePalabras.length === 0" class="text-2xl text-leo-suave">No se recibieron respuestas en esta ronda.</p>
+          <!-- Tres franjas: arriba y abajo las menos repetidas; al centro las más repetidas -->
+          <div v-for="franja in franjasNube" :key="franja.id" class="li-franja">
+            <span
+              v-for="item in franja.palabras"
+              :key="item.clave"
+              class="li-palabra font-display font-extrabold"
+              :style="{ fontSize: item.fontSizeRem + 'rem', color: item.color }"
+            >{{ item.textoOriginal }}</span>
+          </div>
+        </div>
+        <p class="mt-4 text-base text-leo-suave">
+          {{ totalRespuestas }} {{ totalRespuestas === 1 ? 'respuesta' : 'respuestas' }} · las palabras más repetidas se ven más grandes y al centro
         </p>
-        <button
-          type="button"
-          class="bg-purple-700 hover:bg-purple-800 text-white font-bold py-3 px-8 rounded-2xl text-lg shadow-md transition-colors"
-          @click="reiniciarParaNuevaPregunta"
-        >
-          Preparar otra pregunta
-        </button>
+      </section>
+
+      <!-- 5. FINALIZADA -->
+      <section v-else-if="fase === 'finalizada'" class="text-center max-w-2xl">
+        <LeoPersonaje :tamano="160" estado="celebra" animar-al-entrar decorativo class="mx-auto" />
+        <h2 class="mt-3 font-display font-extrabold text-5xl text-leo-tinta">¡Actividad finalizada!</h2>
+        <p class="mt-2 mb-7 text-xl text-leo-suave">Gracias por participar. Puedes preparar otra pregunta cuando quieras.</p>
+        <LeoBoton @click="reiniciarParaNuevaPregunta">Preparar otra pregunta</LeoBoton>
       </section>
     </main>
 
-    <!-- Franja Inferior: Controles de Respaldo y Modo Demo -->
-    <footer class="bg-gray-100 border-t border-gray-300 py-2.5 px-6 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
-      <div class="flex items-center gap-2 flex-wrap">
-        <span class="font-bold text-gray-500 uppercase tracking-wider text-xs mr-1">
-          Respaldo proyector:
-        </span>
-        <button
-          type="button"
-          class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-1.5 px-3 rounded-lg shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-          :disabled="fase === 'lobby'"
-          @click="irALobbyRespaldado"
-        >
-          1. Lobby
-        </button>
-        <button
-          type="button"
-          class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-1.5 px-3 rounded-lg shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-          :disabled="fase !== 'lobby'"
-          @click="lanzarPregunta"
-        >
-          2. Pregunta
-        </button>
-        <button
-          type="button"
-          class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-1.5 px-3 rounded-lg shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-          :disabled="fase !== 'pregunta'"
-          @click="mostrarNube"
-        >
-          3. Mostrar
-        </button>
-        <button
-          type="button"
-          class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-1.5 px-3 rounded-lg shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-          :disabled="fase !== 'mostrar' && fase !== 'pregunta'"
-          @click="finalizarActividad"
-        >
-          4. Finalizar
-        </button>
+    <!-- Pie: controles de respaldo plegables, pantalla completa y salida -->
+    <footer class="flex flex-wrap items-center gap-3 px-5 py-2 bg-leo-papel border-t border-leo-linea li-pie">
+      <button
+        type="button"
+        class="li-enlace"
+        :aria-expanded="controlesVisibles ? 'true' : 'false'"
+        aria-controls="li-controles"
+        data-test="btn-controles-proyector"
+        @click="alternarControles"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+        {{ controlesVisibles ? 'Ocultar controles' : 'Controles' }}
+      </button>
+
+      <div v-if="controlesVisibles" id="li-controles" class="flex flex-wrap items-center gap-2">
+        <button type="button" class="li-paso" :class="{ 'li-paso--sig': pasoSiguiente === 0 }" :disabled="fase === 'lobby' || !tienePregunta" @click="irALobbyRespaldado">1. Abrir sala</button>
+        <button type="button" class="li-paso" :class="{ 'li-paso--sig': pasoSiguiente === 1 }" :disabled="fase !== 'lobby'" @click="lanzarPregunta">2. Lanzar pregunta</button>
+        <button type="button" class="li-paso" :class="{ 'li-paso--sig': pasoSiguiente === 2 }" :disabled="fase !== 'pregunta'" @click="mostrarNube">3. Mostrar resultados</button>
+        <button type="button" class="li-paso" :class="{ 'li-paso--sig': pasoSiguiente === 3 }" :disabled="fase !== 'mostrar' && fase !== 'pregunta'" @click="finalizarActividad">4. Finalizar</button>
+
+        <!-- Simulación (?demo=1): solo para pruebas, dentro de los controles -->
+        <template v-if="esDemo">
+          <span class="ml-2 text-xs font-bold uppercase tracking-wider text-leo-suave">Demo</span>
+          <button type="button" class="li-paso" @click="simularAlumnos">Simular estudiantes ({{ alumnosSimulados.length }}/12)</button>
+          <button type="button" class="li-paso" @click="simularRespuestas">Simular respuestas ({{ respuestasSimuladas.length }})</button>
+        </template>
       </div>
 
-      <!-- Botones de Simulación (?demo=1) -->
-      <div v-if="esDemo" class="flex items-center gap-2 bg-yellow-100 border border-yellow-300 rounded-xl px-3 py-1">
-        <span class="font-bold text-yellow-800 text-xs">🧪 DEMO:</span>
-        <button
-          type="button"
-          class="bg-yellow-200 hover:bg-yellow-300 text-yellow-900 font-bold py-1 px-2.5 rounded-lg text-xs"
-          @click="simularAlumnos"
-        >
-          Simular alumnos ({{ alumnosSimulados.length }}/12)
+      <div class="ml-auto flex items-center gap-1">
+        <button v-if="puedePantallaCompleta" type="button" class="li-enlace" data-test="btn-pantalla-completa" @click="alternarPantallaCompleta">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+          {{ enPantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa' }}
         </button>
-        <button
-          type="button"
-          class="bg-yellow-200 hover:bg-yellow-300 text-yellow-900 font-bold py-1 px-2.5 rounded-lg text-xs"
-          @click="simularRespuestas"
-        >
-          Simular respuestas ({{ respuestasSimuladas.length }})
-        </button>
-      </div>
-
-      <div>
-        <button
-          type="button"
-          class="text-red-600 hover:text-red-800 font-semibold py-1 px-3 rounded-lg hover:bg-red-50 transition-colors"
-          @click="salirProyector"
-        >
-          ✕ Salir del aula
+        <button type="button" class="li-enlace li-enlace--salir" @click="salirProyector">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></svg>
+          Salir del aula
         </button>
       </div>
     </footer>
@@ -265,9 +196,17 @@
 import QRCode from 'qrcode'
 import { supabase } from '../../utils/supabaseClient'
 import { registrarSalida, liberarSalida } from '../../utils/confirmarSalida'
+import LeoPersonaje from '../base/LeoPersonaje.vue'
+import LeoBoton from '../base/LeoBoton.vue'
+
+// UI-12: colores de la nube según frecuencia (marca Leo). De más a menos repetida.
+const COLORES_NUBE = ['#1b4f9e', '#2568c4', '#52627a']
+// UI-12: apodos visibles en la sala; el resto se resume como "+N"
+const MAX_APODOS_VISIBLES = 12
 
 export default {
   name: 'LeoIdeasProyector',
+  components: { LeoPersonaje, LeoBoton },
   props: {
     docenteId: {
       type: String,
@@ -279,7 +218,10 @@ export default {
     return {
       fase: 'inicial', // 'inicial' | 'lobby' | 'pregunta' | 'mostrar' | 'finalizada'
       codigoSala: '',
-      preguntaActual: '¿Qué palabra resume la idea principal de la lectura?',
+      // UI-12: la pregunta parte vacía y se escribe en el proyector o desde el celular.
+      // Antes venía fija y, sin celular, no había forma de cambiarla:
+      // preguntaActual: '¿Qué palabra resume la idea principal de la lectura?',
+      preguntaActual: '',
       qrDataUrl: '',
       controlConectado: false,
       alumnosReales: [],
@@ -293,7 +235,12 @@ export default {
       // Temporizadores de demo
       timerDemoAlumnos: null,
       timerDemoRespuestas: null,
-      esDemo: false
+      esDemo: false,
+      // UI-12: controles de respaldo plegables (null = automático: abiertos si no hay celular)
+      controlesAbiertos: null,
+      // UI-12: pantalla completa
+      enPantallaCompleta: false,
+      puedePantallaCompleta: typeof document !== 'undefined' && Boolean(document.documentElement && document.documentElement.requestFullscreen)
     }
   },
   computed: {
@@ -314,7 +261,65 @@ export default {
       const pct = Math.round((this.totalRespuestas / this.totalAlumnos) * 100)
       return Math.min(pct, 100)
     },
+    // UI-12 (MEJ-12): la nube anterior asignaba colores por orden de llegada y no ordenaba las palabras.
+    // Se deja comentada como referencia; la reemplaza la versión de abajo.
+    // nubePalabras() {
+    //   if (this.respuestasTotales.length === 0) return []
+    // 
+    //   const conteo = {}
+    //   this.respuestasTotales.forEach((item) => {
+    //     const texto = String(item.texto || '').trim().slice(0, 20)
+    //     if (!texto) return
+    //     const normalizado = texto
+    //       .toLowerCase()
+    //       .normalize('NFD')
+    //       .replace(/[\u0300-\u036f]/g, '')
+    // 
+    //     if (!conteo[normalizado]) {
+    //       conteo[normalizado] = {
+    //         textoOriginal: texto,
+    //         count: 0
+    //       }
+    //     }
+    //     conteo[normalizado].count += 1
+    //   })
+    // 
+    //   const palabras = Object.values(conteo)
+    //   if (palabras.length === 0) return []
+    // 
+    //   const counts = palabras.map((p) => p.count)
+    //   const min = Math.min(...counts)
+    //   const max = Math.max(...counts)
+    // 
+    //   const colores = [
+    //     'text-blue-700',
+    //     'text-purple-700',
+    //     'text-green-700',
+    //     'text-yellow-700',
+    //     'text-pink-700'
+    //   ]
+    // 
+    //   return palabras.map((p, idx) => {
+    //     let sizeRem = 2.2
+    //     if (max > min) {
+    //       const ratio = (p.count - min) / (max - min)
+    //       sizeRem = 1.8 + ratio * 3.2 // escala fluida entre 1.8rem y 5.0rem
+    //     } else if (p.count > 1) {
+    //       sizeRem = 3.0
+    //     }
+    // 
+    //     return {
+    //       textoOriginal: p.textoOriginal,
+    //       count: p.count,
+    //       fontSizeRem: sizeRem.toFixed(2),
+    //       colorClase: colores[idx % colores.length]
+    //     }
+    //   })
+    // }
     nubePalabras() {
+      // UI-12 (MEJ-12): mismas reglas de conteo (sin mayúsculas ni tildes), pero:
+      // - ordenadas por frecuencia, con las más repetidas al centro;
+      // - color según frecuencia (las más repetidas en el azul más intenso de la marca).
       if (this.respuestasTotales.length === 0) return []
 
       const conteo = {}
@@ -325,47 +330,71 @@ export default {
           .toLowerCase()
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '')
-
         if (!conteo[normalizado]) {
-          conteo[normalizado] = {
-            textoOriginal: texto,
-            count: 0
-          }
+          conteo[normalizado] = { clave: normalizado, textoOriginal: texto, count: 0 }
         }
         conteo[normalizado].count += 1
       })
 
-      const palabras = Object.values(conteo)
+      const palabras = Object.values(conteo).sort((a, b) => b.count - a.count || a.clave.localeCompare(b.clave))
       if (palabras.length === 0) return []
 
-      const counts = palabras.map((p) => p.count)
-      const min = Math.min(...counts)
-      const max = Math.max(...counts)
-
-      const colores = [
-        'text-blue-700',
-        'text-purple-700',
-        'text-green-700',
-        'text-yellow-700',
-        'text-pink-700'
-      ]
-
-      return palabras.map((p, idx) => {
-        let sizeRem = 2.2
-        if (max > min) {
-          const ratio = (p.count - min) / (max - min)
-          sizeRem = 1.8 + ratio * 3.2 // escala fluida entre 1.8rem y 5.0rem
-        } else if (p.count > 1) {
-          sizeRem = 3.0
-        }
-
-        return {
-          textoOriginal: p.textoOriginal,
-          count: p.count,
-          fontSizeRem: sizeRem.toFixed(2),
-          colorClase: colores[idx % colores.length]
-        }
+      const max = palabras[0].count
+      const min = palabras[palabras.length - 1].count
+      const conEstilo = palabras.map((p) => {
+        const ratio = max > min ? (p.count - min) / (max - min) : 0.5
+        const sizeRem = 1.9 + ratio * 3.4 // entre 1,9 y 5,3 rem
+        const tramo = ratio > 0.66 ? 0 : ratio > 0.33 ? 1 : 2
+        return { ...p, fontSizeRem: sizeRem.toFixed(2), color: COLORES_NUBE[tramo] }
       })
+
+      // Más repetidas al centro: se intercalan a la izquierda y a la derecha de la primera
+      const centradas = []
+      conEstilo.forEach((p, idx) => {
+        if (idx % 2 === 0) centradas.push(p)
+        else centradas.unshift(p)
+      })
+      return centradas
+    },
+    // UI-12: reparte la nube en tres franjas para que las más repetidas queden al centro de la pantalla
+    // (con varias filas, intercalar no basta: la palabra del medio de la lista queda en un borde).
+    franjasNube() {
+      const orden = [...this.nubePalabras].sort((a, b) => b.count - a.count || a.clave.localeCompare(b.clave))
+      if (orden.length === 0) return []
+      const enCentro = Math.min(3, Math.max(1, Math.ceil(orden.length / 4)))
+      const centro = orden.slice(0, enCentro)
+      const resto = orden.slice(enCentro)
+      const arriba = resto.filter((_, i) => i % 2 === 1)
+      const abajo = resto.filter((_, i) => i % 2 === 0)
+      return [
+        { id: 'arriba', palabras: arriba },
+        { id: 'centro', palabras: centro },
+        { id: 'abajo', palabras: abajo }
+      ].filter((f) => f.palabras.length > 0)
+    },
+    // UI-12: datos de presentación
+    tienePregunta() {
+      return this.preguntaActual.trim().length > 0
+    },
+    codigoFormateado() {
+      const c = String(this.codigoSala || '')
+      return c.length === 6 ? `${c.slice(0, 3)} ${c.slice(3)}` : c
+    },
+    hostApp() {
+      return typeof window !== 'undefined' ? window.location.host : ''
+    },
+    alumnosVisibles() {
+      return this.alumnosTotales.slice(0, MAX_APODOS_VISIBLES)
+    },
+    alumnosOcultos() {
+      return Math.max(0, this.alumnosTotales.length - MAX_APODOS_VISIBLES)
+    },
+    controlesVisibles() {
+      return this.controlesAbiertos === null ? !this.controlConectado : this.controlesAbiertos
+    },
+    pasoSiguiente() {
+      const mapa = { inicial: 0, lobby: 1, pregunta: 2, mostrar: 3 }
+      return this.fase in mapa ? mapa[this.fase] : -1
     }
   },
   mounted() {
@@ -374,9 +403,14 @@ export default {
     registrarSalida(this.avisoSalida)
     this.detectarModoDemo()
     this.conectarCanalControl()
+    // UI-12: seguir el estado de pantalla completa (también si se sale con Esc)
+    this.alCambiarPantallaCompleta = () => { this.enPantallaCompleta = Boolean(document.fullscreenElement) }
+    document.addEventListener('fullscreenchange', this.alCambiarPantallaCompleta)
   },
   beforeUnmount() {
     liberarSalida(this.avisoSalida)
+    document.removeEventListener('fullscreenchange', this.alCambiarPantallaCompleta)
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {})
     this.limpiarTimersDemo()
     this.desconectarTodo()
   },
@@ -556,7 +590,27 @@ export default {
       this.notificarEstadoControl()
     },
     irALobbyRespaldado() {
+      // UI-12: la sala se abre solo si hay una pregunta escrita (igual que en el celular)
+      if (!this.tienePregunta) return
       this.iniciarLobby()
+    },
+    // UI-12: botón "Abrir sala" de la pantalla de reposo
+    iniciarDesdeProyector() {
+      if (!this.tienePregunta) return
+      this.preguntaActual = this.preguntaActual.trim().slice(0, 120)
+      this.iniciarLobby()
+    },
+    // UI-12: controles de respaldo plegables
+    alternarControles() {
+      this.controlesAbiertos = !this.controlesVisibles
+    },
+    // UI-12: pantalla completa para proyectar sin la barra del navegador
+    alternarPantallaCompleta() {
+      if (document.fullscreenElement) {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {})
+      } else if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {})
+      }
     },
     lanzarPregunta() {
       this.fase = 'pregunta'
@@ -679,3 +733,111 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+/* UI-12: estilos propios del proyector (marca Leo). Sin efectos hover: la pantalla se proyecta. */
+.li-proy { background: #e7f0fa; }
+.li-pie { min-height: 3.5rem; }
+.li-punto { width: 0.625rem; height: 0.625rem; border-radius: 9999px; background: #9aa7b8; }
+.li-punto--on { background: #1f7a47; }
+.li-campo {
+  background: #ffffff;
+  border: 2px solid #2568c4;
+  border-radius: 0.875rem;
+  color: #14233b;
+}
+.li-campo:focus { outline: 3px solid #14233b; outline-offset: 2px; }
+.li-campo::placeholder { color: #8391a6; }
+.li-num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 9999px;
+  background: #2568c4;
+  color: #ffffff;
+  font-family: 'Lexend', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.li-burbuja {
+  background: #ffffff;
+  border: 2px solid #d9e4f1;
+  border-radius: 1rem;
+  padding: 0.75rem 1.1rem;
+  max-width: 30rem;
+}
+.li-chip {
+  background: #ffffff;
+  border: 2px solid #d9e4f1;
+  border-radius: 9999px;
+  padding: 0.35rem 0.95rem;
+  font-family: 'Lexend', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: #14233b;
+}
+.li-chip--mas { background: #e4f0fb; border-color: #e4f0fb; color: #1b4f9e; }
+.li-etiqueta {
+  display: inline-block;
+  background: #e4f0fb;
+  color: #1b4f9e;
+  font-family: 'Lexend', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.35rem 0.9rem;
+  border-radius: 9999px;
+}
+.li-barra { transition: width 0.5s ease-out; }
+.li-nube {
+  min-height: 22rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  line-height: 1.1;
+}
+.li-franja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1.9rem;
+}
+.li-palabra { overflow-wrap: anywhere; }
+.li-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.5rem;
+  font-family: 'Lexend', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #52627a;
+}
+.li-enlace--salir { color: #c2382d; }
+.li-enlace:focus-visible, .li-paso:focus-visible { outline: 3px solid #14233b; outline-offset: 2px; }
+.li-paso {
+  font-family: 'Lexend', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 0.85rem;
+  background: #ffffff;
+  border: 2px solid #d9e4f1;
+  color: #3a4960;
+  border-radius: 0.625rem;
+  padding: 0.4rem 0.75rem;
+}
+.li-paso--sig { border-color: #2568c4; background: #e4f0fb; color: #1b4f9e; }
+.li-paso:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Movimiento reducido: sistema o interruptor de Ajustes */
+@media (prefers-reduced-motion: reduce) {
+  .li-barra { transition: none; }
+}
+html[data-animaciones="off"] .li-barra { transition: none; }
+</style>
