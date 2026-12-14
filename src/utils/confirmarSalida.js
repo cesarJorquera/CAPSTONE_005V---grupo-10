@@ -73,6 +73,22 @@ const TEXTOS = {
       textoCancelar: 'Seguir leyendo'
     }
   },
+  // UI-13: tarea de la Unidad 1. Cada respuesta se guarda al comprobarla, pero la tarea solo cuenta
+  // como completada al pulsar "Terminar"; si sale antes, queda sin terminar.
+  tarea: {
+    navegar: {
+      titulo: '¿Salir de la tarea?',
+      mensaje: 'Si sales ahora, la tarea quedará sin terminar y tendrás que empezarla de nuevo.',
+      textoConfirmar: 'Salir',
+      textoCancelar: 'Seguir en la tarea'
+    },
+    'cerrar-sesion': {
+      titulo: '¿Cerrar sesión?',
+      mensaje: 'Estás en medio de una tarea. Si cierras sesión ahora, quedará sin terminar.',
+      textoConfirmar: 'Cerrar sesión',
+      textoCancelar: 'Seguir en la tarea'
+    }
+  },
   actividad: {
     navegar: {
       titulo: '¿Terminar la actividad?',

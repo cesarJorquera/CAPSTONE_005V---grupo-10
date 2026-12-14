@@ -160,6 +160,137 @@
     </footer>
     </div>
 
+    <!-- UI-13: tarea de la Unidad 1 con el estilo del resto de la app.
+         Cabecera con "Salir", título, "Paso X de N" y barra azul; tarjetas blancas sobre el fondo de la app;
+         Leo solo en la explicación, en el aviso de respuesta y en el resumen; el aviso de respuesta va
+         dentro de la pantalla (antes era una franja fija abajo que en celular quedaba tapada por el menú).
+         Los minijuegos no cambian: se pintan con el azul de la app desde los estilos de .tarea-u1
+         (igual que hace la Unidad 2 con .ruta-actividad--verde), así la Unidad 2 no se ve afectada. -->
+    <div v-else class="tarea-u1" :class="'tarea-u1--' + paso.tipo" data-test="tarea-u1">
+      <header class="tarea-u1__cabecera">
+        <LeoBoton
+          variante="secundario"
+          tamano="compacto"
+          class="tarea-u1__salir"
+          :disabled="guardando"
+          data-test="tarea-salir"
+          @click="salir"
+        ><span aria-hidden="true">←</span> Salir</LeoBoton>
+        <div class="tarea-u1__titulos">
+          <p class="tarea-u1__titulo">{{ tarea.titulo }}</p>
+          <p class="tarea-u1__paso" data-test="tarea-paso">Paso {{ indice + 1 }} de {{ tarea.pasos.length }}</p>
+        </div>
+        <LeoBarraProgreso
+          class="tarea-u1__barra"
+          :valor="progreso"
+          :maximo="100"
+          color="azul"
+          :etiqueta="'Avance de la tarea: ' + progreso + '%'"
+        />
+      </header>
+
+      <p v-if="errorGuardado" class="tarea-u1__error" role="alert">{{ errorGuardado }}</p>
+      <p v-if="guardando" class="tarea-u1__guardando" role="status">Guardando tu resultado…</p>
+
+      <!-- Resumen final -->
+      <section v-if="paso.tipo === 'resumen'" class="tarea-u1__tarjeta" data-test="tarea-resumen">
+        <div class="tarea-u1__resumen-top">
+          <LeoPersonaje estado="celebra" :tamano="96" animar-al-entrar decorativo class="tarea-u1__leo" />
+          <div>
+            <h2 class="tarea-u1__h2">¡Terminaste la tarea!</h2>
+            <p class="tarea-u1__resultado">Respondiste bien <b>{{ aciertos }} de {{ evaluables.length }}</b> preguntas.</p>
+          </div>
+        </div>
+        <p class="tarea-u1__subtitulo">Lo que aprendiste</p>
+        <ul class="tarea-u1__puntos">
+          <li v-for="(punto, i) in paso.ejercicio.puntos" :key="i">
+            <span class="tarea-u1__check" aria-hidden="true">✓</span>
+            <span>{{ punto }}</span>
+          </li>
+        </ul>
+        <LeoBoton ancho :disabled="guardando" data-test="tarea-terminar" @click="terminar">
+          {{ guardando ? 'Guardando…' : 'Terminar' }}
+        </LeoBoton>
+      </section>
+
+      <!-- Explicación o ejercicio -->
+      <section v-else class="tarea-u1__tarjeta">
+        <div v-if="paso.tipo === 'explica' || paso.recordemos" class="tarea-u1__etiquetas">
+          <LeoEtiqueta v-if="paso.tipo === 'explica'" tono="azul">Aprende</LeoEtiqueta>
+          <LeoEtiqueta v-if="paso.recordemos" tono="ambar">Recordemos</LeoEtiqueta>
+        </div>
+        <div class="tarea-u1__cuerpo" :class="{ 'tarea-u1__cuerpo--explica': paso.tipo === 'explica' }">
+          <LeoPersonaje
+            v-if="paso.tipo === 'explica'"
+            :key="'leo-' + indice"
+            estado="explica"
+            :tamano="80"
+            animar-al-entrar
+            decorativo
+            class="tarea-u1__leo tarea-u1__leo--explica"
+          />
+          <component
+            :is="componente"
+            v-if="componente"
+            :key="claveMinijuego"
+            class="tarea-u1__juego"
+            :class="{ 'tarea-u1__juego--quieto': fase === 'feedback' || guardando }"
+            :ejercicio="paso.ejercicio"
+            @responder="onResponder"
+          />
+          <div v-else class="tarea-u1__sin-juego">
+            <p>Este tipo de ejercicio todavía no está disponible.</p>
+            <LeoBoton variante="secundario" tamano="compacto" @click="avanzar">Saltar</LeoBoton>
+          </div>
+        </div>
+      </section>
+
+      <!-- Aviso de respuesta: dentro de la pantalla, bajo el ejercicio -->
+      <section
+        v-if="fase === 'feedback'"
+        ref="aviso"
+        class="tarea-u1__aviso"
+        :class="ultimo.correcta ? 'tarea-u1__aviso--bien' : 'tarea-u1__aviso--casi'"
+        role="status"
+        aria-live="polite"
+        data-test="tarea-aviso"
+      >
+        <div class="tarea-u1__aviso-top">
+          <LeoPersonaje
+            :key="'aviso-' + indice + '-' + intentos"
+            :estado="ultimo.correcta ? 'acierto' : 'animo'"
+            :tamano="64"
+            animar-al-entrar
+            decorativo
+            class="tarea-u1__leo"
+          />
+          <p class="tarea-u1__aviso-titulo">{{ ultimo.correcta ? '¡Fenomenal!' : '¡Ya casi!' }}</p>
+        </div>
+        <p v-if="mostrarPista" class="tarea-u1__aviso-texto">{{ paso.ejercicio.pista }}</p>
+        <p v-if="mostrarSolucion" class="tarea-u1__aviso-texto">La respuesta era: <strong>{{ solucion }}</strong></p>
+        <p v-if="paso.ejercicio.explicacion" class="tarea-u1__aviso-explicacion">{{ paso.ejercicio.explicacion }}</p>
+        <p v-if="ultimo.correcta && ultimo.ortografia" class="tarea-u1__aviso-texto">Ojo con la tilde: se escribe <strong>{{ solucion }}</strong>.</p>
+        <template v-if="puedeVerTexto">
+          <button type="button" class="tarea-u1__ver-texto" :aria-expanded="verTexto ? 'true' : 'false'" @click="verTexto = !verTexto">
+            {{ verTexto ? 'Ocultar en el texto' : 'Ver en el texto' }}
+          </button>
+          <RutaOracion
+            v-if="verTexto"
+            class="tarea-u1__oracion"
+            :palabras="paso.ejercicio.palabras"
+            :resaltadas="paso.ejercicio.evidencia"
+          />
+        </template>
+        <div v-if="puedeReintentar" class="tarea-u1__acciones">
+          <LeoBoton :disabled="guardando" data-test="tarea-reintentar" @click="reintentar">Intentar de nuevo</LeoBoton>
+          <LeoBoton variante="secundario" :disabled="guardando" data-test="tarea-saltar" @click="avanzar">Saltar</LeoBoton>
+        </div>
+        <LeoBoton v-else ancho :disabled="guardando" data-test="tarea-continuar" @click="avanzar">Continuar</LeoBoton>
+      </section>
+    </div>
+
+    <!-- UI-13: versión anterior de la tarea de la Unidad 1 (fondo gris, ✕, barra morada, Leo sobre cada
+         pregunta y aviso de respuesta en una franja fija abajo), reemplazada por la de arriba:
     <div v-else class="min-h-screen flex flex-col bg-gray-50">
       <header class="flex items-center gap-3 p-4">
         <button
@@ -230,6 +361,7 @@
         </div>
       </footer>
     </div>
+    -->
   </div>
 </template>
 
@@ -242,7 +374,13 @@ import MjElegir from './minijuegos/MjElegir.vue'
 import MjVf from './minijuegos/MjVf.vue'
 import MjEscribir from './minijuegos/MjEscribir.vue'
 import MjClasificar from './minijuegos/MjClasificar.vue'
-import LeoMascota from './LeoMascota.vue'
+// UI-13: la tarea de la Unidad 1 ya no usa LeoMascota (ahora LeoPersonaje). Se deja comentado:
+// import LeoMascota from './LeoMascota.vue'
+import LeoPersonaje from '../base/LeoPersonaje.vue'
+import LeoBoton from '../base/LeoBoton.vue'
+import LeoEtiqueta from '../base/LeoEtiqueta.vue'
+import LeoBarraProgreso from '../base/LeoBarraProgreso.vue'
+import { registrarSalida, liberarSalida, confirmarSiHayAvance } from '../../utils/confirmarSalida'
 
 // Tipo de paso → componente.
 // Agregar un minijuego = importarlo, registrarlo en components y sumar una línea aquí.
@@ -260,7 +398,7 @@ const TIPOS_EVALUABLES = ['tocar', 'elegir', 'vf', 'escribir', 'clasificar']
 
 export default {
   name: 'TareaRunner',
-  components: { LeoMascota, RutaOracion, MjExplica, MjTocar, MjElegir, MjVf, MjEscribir, MjClasificar },
+  components: { LeoPersonaje, LeoBoton, LeoEtiqueta, LeoBarraProgreso, RutaOracion, MjExplica, MjTocar, MjElegir, MjVf, MjEscribir, MjClasificar },
   props: {
     tarea: { type: Object, required: true },
     // id de la ruta en la tabla games. Si es null, se juega sin guardar.
@@ -289,11 +427,17 @@ export default {
     paso() {
       return this.tarea.pasos[this.indice]
     },
-    estadoLeo() {
-      if (this.paso.tipo === 'resumen') return 'celebrando'
-      if (this.fase === 'feedback') return this.ultimo.correcta ? 'feliz' : 'yaCasi'
-      if (this.paso.tipo === 'explica') return 'explicando'
-      return 'pensando'
+    // UI-13: daba el estado de LeoMascota en la tarea de la Unidad 1. La versión nueva pone a
+    // LeoPersonaje con su estado directo en la plantilla, así que ya no se usa:
+    // estadoLeo() {
+    //   if (this.paso.tipo === 'resumen') return 'celebrando'
+    //   if (this.fase === 'feedback') return this.ultimo.correcta ? 'feliz' : 'yaCasi'
+    //   if (this.paso.tipo === 'explica') return 'explicando'
+    //   return 'pensando'
+    // },
+    // UI-13: la confirmación al salir y el desplazamiento de pantalla son solo de la Unidad 1
+    esUnidad1() {
+      return this.tema !== 'verde'
     },
     componente() {
       return MINIJUEGOS[this.paso.tipo] || null
@@ -375,6 +519,8 @@ export default {
         this.ultimo = resultado
         if (resultado.correcta) this.aciertos++
         this.fase = 'feedback'
+        // UI-13: en la Unidad 1 el aviso va bajo el ejercicio; se lleva a la vista
+        if (this.esUnidad1) this.$nextTick(this.mostrarAviso)
       } catch (error) {
         console.error('No se pudo guardar la respuesta de la tarea:', error)
         this.errorGuardado = 'No se guardó tu respuesta. Vuelve a pulsar Comprobar para reintentar.'
@@ -412,6 +558,27 @@ export default {
       this.intentos = 1
       this.ultimo = null
       this.reiniciarPaso()
+      // UI-13: cada paso nuevo de la Unidad 1 empieza arriba (el aviso pudo dejar la pantalla abajo)
+      if (this.esUnidad1) this.arriba()
+    },
+    // UI-13: lleva el aviso de respuesta a la vista (en celular puede quedar bajo el ejercicio)
+    mostrarAviso() {
+      const aviso = this.$refs.aviso
+      if (!aviso || typeof aviso.scrollIntoView !== 'function') return
+      aviso.scrollIntoView({ block: 'nearest', behavior: this.sinAnimaciones() ? 'auto' : 'smooth' })
+    },
+    arriba() {
+      if (typeof window === 'undefined' || typeof window.scrollTo !== 'function') return
+      window.scrollTo({ top: 0, behavior: 'auto' })
+    },
+    sinAnimaciones() {
+      if (typeof document === 'undefined') return true
+      if (document.documentElement.getAttribute('data-animaciones') === 'off') return true
+      return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    },
+    // UI-13: en la Unidad 1, salir a mitad de la tarea pide confirmación (menú, botón atrás o "Salir")
+    avisoSalida() {
+      return this.esUnidad1 && !this.cerrado ? { tipo: 'tarea' } : null
     },
     reiniciarPaso() {
       this.fase = 'jugando'
@@ -439,6 +606,11 @@ export default {
     },
     async salir() {
       if (this.guardando) return
+      // UI-13: el botón "Salir" de la Unidad 1 pregunta antes (mismo aviso que al usar el menú)
+      if (this.esUnidad1 && !this.cerrado) {
+        const confirmo = await confirmarSiHayAvance('navegar')
+        if (!confirmo) return
+      }
       this.guardando = true
       this.errorGuardado = ''
       try {
@@ -469,7 +641,12 @@ export default {
       })
     }
   },
+  mounted() {
+    // UI-13: solo la Unidad 1 registra el aviso de salida (la Unidad 2 mantiene su comportamiento)
+    if (this.esUnidad1) registrarSalida(this.avisoSalida)
+  },
   beforeUnmount() {
+    liberarSalida(this.avisoSalida)
     // Si sale a mitad de la tarea, la sesión queda como abandonada.
     this.cerrarSesion('abandon').catch(error => {
       console.error('No se pudo abandonar la sesión al salir de la ruta:', error)
@@ -793,5 +970,181 @@ html[data-animaciones="off"] .ruta-actividad--verde::after {
     animation: none !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* =====================================================================
+   UI-13: tarea de la Unidad 1
+   ===================================================================== */
+.tarea-u1 {
+  max-width: 44rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  color: #3a4960;
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  text-align: left;
+}
+.tarea-u1__cabecera {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.625rem 0.875rem;
+  padding: 0.75rem 1rem;
+  background: #ffffff;
+  border: 2px solid #d9e4f1;
+  border-radius: 1.25rem;
+}
+.tarea-u1__titulos { min-width: 0; }
+.tarea-u1__titulo { margin: 0; font: 700 1.05rem 'Lexend', system-ui, sans-serif; color: #14233b; line-height: 1.25; }
+.tarea-u1__paso { margin: 0.125rem 0 0; font-size: 0.875rem; color: #52627a; }
+.tarea-u1__barra { grid-column: 1 / -1; }
+.tarea-u1__error {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid #c2382d;
+  border-radius: 0.875rem;
+  background: #fdeeec;
+  color: #7a1d16;
+  font-weight: 700;
+}
+.tarea-u1__guardando {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-radius: 0.875rem;
+  background: #e4f0fb;
+  color: #1b4f9e;
+  font-weight: 700;
+  text-align: center;
+}
+.tarea-u1__tarjeta {
+  padding: 1.25rem;
+  background: #ffffff;
+  border: 2px solid #d9e4f1;
+  border-radius: 1.25rem;
+}
+.tarea-u1__etiquetas { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.875rem; }
+.tarea-u1__cuerpo--explica { display: flex; align-items: flex-start; gap: 1rem; }
+.tarea-u1__cuerpo--explica .tarea-u1__juego { flex: 1; min-width: 0; }
+.tarea-u1__leo { flex-shrink: 0; }
+.tarea-u1__juego--quieto { pointer-events: none; opacity: 0.7; }
+.tarea-u1__sin-juego { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+
+/* Resumen */
+.tarea-u1__resumen-top { display: flex; align-items: center; gap: 1rem; }
+.tarea-u1__h2 { margin: 0; font: 700 1.5rem 'Lexend', system-ui, sans-serif; color: #14233b; }
+.tarea-u1__resultado { margin: 0.25rem 0 0; font-size: 1.05rem; }
+.tarea-u1__resultado b { color: #1f7a47; }
+.tarea-u1__subtitulo { margin: 1.25rem 0 0.5rem; font: 700 0.8rem 'Lexend', system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: #52627a; }
+.tarea-u1__puntos { list-style: none; margin: 0 0 1.25rem; padding: 0; display: grid; gap: 0.5rem; }
+.tarea-u1__puntos li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border: 2px solid #d9e4f1;
+  border-radius: 0.875rem;
+  color: #14233b;
+  line-height: 1.45;
+}
+.tarea-u1__check {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #dff1e6;
+  color: #1f7a47;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+/* Aviso de respuesta */
+.tarea-u1__aviso {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem 1.25rem;
+  border: 2px solid;
+  border-radius: 1.25rem;
+  scroll-margin-bottom: 6rem;
+}
+.tarea-u1__aviso--bien { border-color: #1f7a47; background: #eef8f2; }
+.tarea-u1__aviso--casi { border-color: #b07a00; background: #fff8e6; }
+.tarea-u1__aviso-top { display: flex; align-items: center; gap: 0.75rem; }
+.tarea-u1__aviso-titulo { margin: 0; font: 700 1.5rem 'Lexend', system-ui, sans-serif; }
+.tarea-u1__aviso--bien .tarea-u1__aviso-titulo { color: #17613a; }
+.tarea-u1__aviso--casi .tarea-u1__aviso-titulo { color: #8a5a00; }
+.tarea-u1__aviso-texto { margin: 0; color: #14233b; line-height: 1.5; }
+.tarea-u1__aviso-explicacion {
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.875rem;
+  background: #ffffff;
+  border: 2px solid #d9e4f1;
+  color: #14233b;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.tarea-u1__ver-texto {
+  align-self: flex-start;
+  padding: 0.25rem 0;
+  background: none;
+  border: 0;
+  color: #1b4f9e;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.tarea-u1__ver-texto:focus-visible { outline: 3px solid #14233b; outline-offset: 3px; }
+.tarea-u1__oracion { padding: 0.75rem; border-radius: 0.875rem; background: #ffffff; }
+.tarea-u1__acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
+
+/* Minijuegos de la Unidad 1 con el azul de la app (los componentes no cambian) */
+.tarea-u1 :deep(.text-gray-800) { color: #14233b; }
+.tarea-u1 :deep(.text-gray-600),
+.tarea-u1 :deep(.text-gray-500) { color: #52627a; }
+.tarea-u1 :deep(p.text-xl.font-semibold) { font-family: 'Lexend', system-ui, sans-serif; }
+.tarea-u1 :deep(.border-gray-300) { border-color: #d9e4f1 !important; }
+.tarea-u1 :deep(button.border-gray-300:hover) { border-color: #2568c4 !important; }
+.tarea-u1 :deep(.border-indigo-600),
+.tarea-u1 :deep(.border-indigo-400) { border-color: #2568c4 !important; }
+.tarea-u1 :deep(.bg-indigo-100) { background-color: #e4f0fb !important; }
+.tarea-u1 :deep(.bg-indigo-50) { background-color: #f3f8fd !important; }
+.tarea-u1 :deep(.text-indigo-700),
+.tarea-u1 :deep(.text-indigo-900) { color: #1b4f9e !important; }
+.tarea-u1 :deep(.focus\:border-indigo-600:focus) { border-color: #2568c4 !important; }
+.tarea-u1 :deep(input) { border-width: 2px; border-radius: 0.875rem; }
+.tarea-u1 :deep(.shadow) { box-shadow: none !important; border: 2px solid #d9e4f1; }
+.tarea-u1 :deep(.rounded-xl) { border-radius: 0.875rem; }
+/* "Comprobar" y "Continuar" de los minijuegos, como LeoBoton primario */
+.tarea-u1 :deep(button.w-full.py-3) {
+  min-height: 3.25rem;
+  font-family: 'Lexend', system-ui, sans-serif;
+  font-weight: 600;
+  border-bottom: 4px solid transparent;
+}
+.tarea-u1 :deep(button.w-full.py-3.bg-indigo-600) {
+  background-color: #2568c4 !important;
+  border-bottom-color: #1b4f9e;
+  color: #ffffff;
+}
+.tarea-u1 :deep(button.w-full.py-3.bg-gray-200) {
+  background-color: #eef1f5 !important;
+  color: #52627a !important;
+  cursor: not-allowed;
+}
+.tarea-u1 :deep(button:focus-visible) { outline: 3px solid #14233b; outline-offset: 3px; }
+/* Palabra destacada en una oración (RutaOracion) */
+.tarea-u1 :deep(span.bg-indigo-100) { box-shadow: 0 0 0 2px #2568c4; }
+
+@media (max-width: 639px) {
+  .tarea-u1__tarjeta { padding: 1rem; }
+  .tarea-u1__leo--explica { display: none; }
+  .tarea-u1__h2 { font-size: 1.3rem; }
+  .tarea-u1__acciones { grid-template-columns: 1fr; }
+  .tarea-u1 :deep(.text-2xl) { font-size: 1.375rem; }
 }
 </style>
