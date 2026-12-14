@@ -219,7 +219,8 @@ export default {
     // a cada pantalla los datos y los eventos que ya usaba antes.
     claveDe(route) {
       // Cambiar de texto dentro de un juego vuelve a crear la pantalla
-      return route.name + (route.params.textId ? `:${route.params.textId}` : '')
+      // U3-01: también al pasar de una lectura de la Unidad 3 a la siguiente (nodoId)
+      return route.name + (route.params.textId ? `:${route.params.textId}` : '') + (route.params.nodoId ? `:${route.params.nodoId}` : '')
     },
     propsDe(route) {
       switch (route.name) {
@@ -235,12 +236,18 @@ export default {
           return {
             playerName: this.playerName,
             userProgress: this.userProgress || [],
-            isReturningUser: this.isReturningUser
+            isReturningUser: this.isReturningUser,
+            esDocente: this.esDocente // U3-01: la cuenta docente entra a la Unidad 3 sin requisito
           }
         case 'progreso':
           return { playerName: this.playerName, userProgress: this.userProgress || [] }
         case 'ruta-unidad2':
           return { esDocente: this.esDocente }
+        // U3-01
+        case 'ruta-unidad3':
+          return { esDocente: this.esDocente }
+        case 'lectura-unidad3':
+          return { nodoId: route.params.nodoId, esDocente: this.esDocente }
         case 'leoia':
           // UI-07: el nombre es solo para el saludo de Leo
           return { playerName: this.playerName }
@@ -288,12 +295,25 @@ export default {
             'start-game3': this.handleStartGame3,
             'start-game4': this.handleStartGame4,
             'abrir-ruta': this.irARuta,
-            'abrir-ruta-unidad2': this.irARutaUnidad2
+            'abrir-ruta-unidad2': this.irARutaUnidad2,
+            'abrir-ruta-unidad3': () => this.$router.push({ name: 'ruta-unidad3' }) // U3-01
           }
         case 'ruta':
           return { salir: this.goToProgreso }
         case 'ruta-unidad2':
           return { salir: this.goToProgreso }
+        // U3-01
+        case 'ruta-unidad3':
+          return {
+            salir: this.goToProgreso,
+            'abrir-lectura': nodoId => this.$router.push({ name: 'lectura-unidad3', params: { nodoId } }),
+            'abrir-unidad2': this.irARutaUnidad2
+          }
+        case 'lectura-unidad3':
+          return {
+            salir: () => this.$router.push({ name: 'ruta-unidad3' }),
+            'abrir-lectura': nodoId => this.$router.push({ name: 'lectura-unidad3', params: { nodoId } })
+          }
         case 'docente':
           return {
             'elegir-aula': () => this.$router.push({ name: 'docente-aula' }),
