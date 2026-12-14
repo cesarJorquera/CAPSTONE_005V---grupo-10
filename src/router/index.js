@@ -37,6 +37,10 @@ import PantallaLeoIA from '../components/PantallaLeoIA.vue'
 import PantallaAjustes from '../components/PantallaAjustes.vue'
 import RutaAprendizaje from '../components/ruta/RutaAprendizaje.vue'
 import RutaUnidad2 from '../components/ruta/RutaUnidad2.vue'
+// U3-01: Unidad 3 (camino y lectura)
+import RutaUnidad3 from '../components/ruta/RutaUnidad3.vue'
+import LecturaUnidad3 from '../components/ruta/lectura/LecturaUnidad3.vue'
+import unidad3 from '../data/ruta/unidad3.js'
 import pant_reglas_game1 from '../components/pant_reglas_game1.vue'
 import pant_game_1 from '../components/pant_game_1.vue'
 import pant_reglas_game2 from '../components/pant_reglas_game2.vue'
@@ -65,6 +69,11 @@ function textoJuego1Valido(to) {
 function textoJuego2Valido(to) {
   return TEXTOS_JUEGO2.includes(to.params.textId) ? true : { name: 'inicio' }
 }
+// U3-01: solo lecturas que existen y ya tienen contenido
+function lecturaUnidad3Valida(to) {
+  const nodo = unidad3.nodos.find(n => n.id === to.params.nodoId)
+  return nodo && nodo.variantes.length ? true : { name: 'ruta-unidad3' }
+}
 
 const BARE = { layout: 'bare' }
 const APP = { layout: 'app' }
@@ -91,6 +100,9 @@ const routes = [
   { path: '/ajustes', name: 'ajustes', component: PantallaAjustes, meta: { ...APP, seccion: 'ajustes', ancho: true, titulo: 'Ajustes' } },
   { path: '/ruta', name: 'ruta', component: RutaAprendizaje, meta: { ...APP, seccion: 'inicio', titulo: 'Unidad 1 · Las palabras', atras: 'inicio' } },
   { path: '/ruta/unidad-2', name: 'ruta-unidad2', component: RutaUnidad2, meta: { ...APP, seccion: 'inicio', ancho: true, titulo: 'Unidad 2', atras: 'inicio' } },
+  // U3-01: la lectura va sin menú lateral (como los juegos) y a todo el ancho, para dar espacio al texto
+  { path: '/ruta/unidad-3', name: 'ruta-unidad3', component: RutaUnidad3, meta: { ...APP, seccion: 'inicio', ancho: true, titulo: 'Unidad 3', atras: 'inicio' } },
+  { path: '/ruta/unidad-3/:nodoId', name: 'lectura-unidad3', component: LecturaUnidad3, meta: { ...JUEGO, ancho: true, titulo: 'Unidad 3' }, beforeEnter: lecturaUnidad3Valida },
   { path: '/juego/1/:textId/reglas', name: 'juego1-reglas', component: pant_reglas_game1, meta: { ...APP, seccion: 'inicio', titulo: 'Instrucciones', atras: 'inicio' }, beforeEnter: textoJuego1Valido },
   { path: '/juego/1/:textId', name: 'juego1', component: pant_game_1, meta: { ...JUEGO, mascota: true, avance: to => ({ juego: 1, contenido: to.params.textId }) }, beforeEnter: textoJuego1Valido },
   { path: '/juego/2/:textId/reglas', name: 'juego2-reglas', component: pant_reglas_game2, meta: { ...APP, seccion: 'inicio', titulo: 'Instrucciones', atras: 'inicio' }, beforeEnter: textoJuego2Valido },
