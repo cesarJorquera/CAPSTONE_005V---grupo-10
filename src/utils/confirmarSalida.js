@@ -58,21 +58,6 @@ const TEXTOS = {
       textoCancelar: 'Seguir jugando'
     }
   },
-  // U3-01: lectura de la Unidad 3 (las respuestas se guardan solo al pulsar "Terminar lectura")
-  lectura: {
-    navegar: {
-      titulo: '¿Salir de la lectura?',
-      mensaje: 'Tus respuestas se guardan al terminar la lectura. Si sales ahora, las perderás.',
-      textoConfirmar: 'Salir',
-      textoCancelar: 'Seguir leyendo'
-    },
-    'cerrar-sesion': {
-      titulo: '¿Cerrar sesión?',
-      mensaje: 'Estás en medio de una lectura. Si cierras sesión ahora, perderás tus respuestas.',
-      textoConfirmar: 'Cerrar sesión',
-      textoCancelar: 'Seguir leyendo'
-    }
-  },
   actividad: {
     navegar: {
       titulo: '¿Terminar la actividad?',

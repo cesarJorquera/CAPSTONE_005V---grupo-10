@@ -27,8 +27,7 @@
         <h2 id="continuar-titulo" class="continuar__titulo" data-test="continuar-titulo">{{ continuar.titulo }}</h2>
 
         <div v-if="continuar.unidad || continuar.minutos || continuar.detalle" class="continuar__meta">
-          <!-- U3-01: la Unidad 3 usa el ámbar de su tarjeta -->
-          <LeoEtiqueta v-if="continuar.unidad" :tono="continuar.tipo === 'unidad2' ? 'verde' : continuar.tipo === 'unidad3' ? 'ambar' : 'azul'">{{ continuar.unidad }}</LeoEtiqueta>
+          <LeoEtiqueta v-if="continuar.unidad" :tono="continuar.tipo === 'unidad2' ? 'verde' : 'azul'">{{ continuar.unidad }}</LeoEtiqueta>
           <span v-if="continuar.minutos">{{ continuar.minutos }} min</span>
           <span v-if="continuar.detalle">{{ continuar.detalle }}</span>
         </div>
@@ -49,7 +48,7 @@
             <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10 H16 M11 5 L16 10 L11 15" /></svg>
           </LeoBoton>
           <button
-            v-if="continuar.tipo !== 'unidad2' && continuar.tipo !== 'unidad3'"
+            v-if="continuar.tipo !== 'unidad2'"
             type="button"
             class="inicio__enlace"
             data-test="ver-ruta"
@@ -116,7 +115,7 @@
             </span>
             <LeoEtiqueta v-if="u.bloqueada" tono="ambar">
               <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2" /><path d="M7 9 V6.5 a3 3 0 0 1 6 0 V9" /></svg>
-              {{ u.etiquetaBloqueo || 'Próximamente' }}
+              Próximamente
             </LeoEtiqueta>
             <button
               type="button"
@@ -258,12 +257,10 @@ import LeoPersonaje from './base/LeoPersonaje.vue' // UI-10
 import { siguienteLogro, marcarLogroVisto, textoLogro } from '../utils/logrosLeo' // UI-09
 import unidad1 from '../data/ruta/unidad1'
 import unidad2 from '../data/ruta/unidad2'
-import unidad3 from '../data/ruta/unidad3' // U3-01
-import { progresoUnidad3, estadoCaminoUnidad3, unidad2Aprobada } from '../utils/progresoUnidades' // U3-01
 import { estadoDeNodos } from './ruta/progresoRuta'
 import { cargarProgresoNube, sesionSigueEnCurso } from '../utils/supabaseProgress'
 import { listarAvancesGuardados } from '../utils/avanceJuego'
-import { elegirContinuar, contarPasos, continuarUnidad3 } from '../utils/continuarInicio'
+import { elegirContinuar, contarPasos } from '../utils/continuarInicio'
 import { primerNombre } from '../utils/nombre'
 import { sonidosActivos, animacionesActivas } from '../utils/preferencias'
 
@@ -295,11 +292,6 @@ export default {
       default: () => []
     },
     isReturningUser: {
-      type: Boolean,
-      default: false
-    },
-    // U3-01: la cuenta docente puede entrar a la Unidad 3 sin haber aprobado la Unidad 2
-    esDocente: {
       type: Boolean,
       default: false
     }
@@ -353,20 +345,7 @@ export default {
       return contarPasos(this.nodosRuta)
     },
     continuar() {
-      const propuesta = elegirContinuar({ partida: this.partida, unidad: unidad1, nodos: this.nodosRuta })
-      // U3-01: con la Unidad 1 terminada y la Unidad 2 aprobada, se propone la Unidad 3
-      if (propuesta.tipo === 'unidad2' && this.unidad2Lista) return continuarUnidad3(this.caminoUnidad3)
-      return propuesta
-    },
-    // U3-01: progreso de la Unidad 3 (lecturas aprobadas con 75% o más)
-    unidad2Lista() {
-      return unidad2Aprobada(this.sesionesNube || this.userProgress || [])
-    },
-    caminoUnidad3() {
-      return estadoCaminoUnidad3(progresoUnidad3(this.sesionesNube || this.userProgress || []))
-    },
-    lecturasAprobadasU3() {
-      return this.caminoUnidad3.filter(n => n.estado === 'aprobada').length
+      return elegirContinuar({ partida: this.partida, unidad: unidad1, nodos: this.nodosRuta })
     },
     progresoRutaUnidad2() {
       const sesiones = this.sesionesNube || this.userProgress || []
@@ -433,47 +412,25 @@ export default {
           fondoIcono: '#e3f3ea',
           colorTexto: '#1f6b40'
         },
-        // U3-01: antes la Unidad 3 era una tarjeta fija "Próximamente" (Aplicación y metacognición):
-        // {
-        //   id: 'u3',
-        //   antetitulo: 'Unidad 3',
-        //   nombre: 'Aplicación y metacognición',
-        //   resumen: 'Textos más largos, síntesis y análisis.',
-        //   paraQue: 'Esta unidad estará disponible más adelante.',
-        //   practicas: [],
-        //   proximamente: [
-        //     'Lectura de textos extensos y complejos',
-        //     'Síntesis y resumen de información',
-        //     'Análisis crítico y formación de opiniones',
-        //     'Estrategias de concentración y retención'
-        //   ],
-        //   valor: 0,
-        //   maximo: 100,
-        //   color: 'ambar',
-        //   textoAvance: 'Disponible más adelante',
-        //   boton: '',
-        //   bloqueada: true,
-        //   icono: ICONOS.u3,
-        //   fondoIcono: '#fff3cf',
-        //   colorTexto: '#8a5a00'
-        // }
         {
           id: 'u3',
           antetitulo: 'Unidad 3',
-          nombre: unidad3.titulo,
-          resumen: '5 lecturas completas y un desafío final, sin pistas.',
-          paraQue: 'Pon a prueba lo que aprendiste en las unidades 1 y 2 con textos completos. Apruebas cada lectura con 75% y al final ves cada respuesta explicada.',
-          practicas: unidad3.nodos.map(n => n.titulo + ' · ' + n.tipoTexto),
-          proximamente: [],
-          valor: this.lecturasAprobadasU3,
-          maximo: unidad3.nodos.length,
+          nombre: 'Aplicación y metacognición',
+          resumen: 'Textos más largos, síntesis y análisis.',
+          paraQue: 'Esta unidad estará disponible más adelante.',
+          practicas: [],
+          proximamente: [
+            'Lectura de textos extensos y complejos',
+            'Síntesis y resumen de información',
+            'Análisis crítico y formación de opiniones',
+            'Estrategias de concentración y retención'
+          ],
+          valor: 0,
+          maximo: 100,
           color: 'ambar',
-          textoAvance: this.lecturasAprobadasU3
-            ? `${this.lecturasAprobadasU3} de ${unidad3.nodos.length} lecturas aprobadas`
-            : (this.unidad2Lista || this.esDocente ? 'Aún no empiezas' : 'Se abre al completar la Unidad 2'),
-          boton: this.lecturasAprobadasU3 ? 'Seguir la unidad' : 'Empezar la unidad',
-          bloqueada: !this.unidad2Lista && !this.esDocente,
-          etiquetaBloqueo: 'Completa la Unidad 2',
+          textoAvance: 'Disponible más adelante',
+          boton: '',
+          bloqueada: true,
           icono: ICONOS.u3,
           fondoIcono: '#fff3cf',
           colorTexto: '#8a5a00'
@@ -621,7 +578,6 @@ export default {
     entrarUnidad(id) {
       if (id === 'u1') this.entrarRuta()
       else if (id === 'u2') this.entrarRutaUnidad2()
-      else if (id === 'u3') this.entrarRutaUnidad3() // U3-01
     },
     abrirDetalle(id) {
       this.playSound('click')
@@ -670,11 +626,6 @@ export default {
     entrarRutaUnidad2() {
       this.playSound('click')
       this.$emit('abrir-ruta-unidad2')
-    },
-    // U3-01
-    entrarRutaUnidad3() {
-      this.playSound('click')
-      this.$emit('abrir-ruta-unidad3')
     },
     /**
      * Inicia una unidad seleccionando inteligentemente un juego

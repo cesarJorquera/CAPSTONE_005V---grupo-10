@@ -9,9 +9,7 @@ function requireSupabase() {
   return supabase
 }
 
-// U3-01: `details` (opcional) se suma a la sesión; la Unidad 3 guarda ahí la variante sorteada
-// ({ variante: 'u3-noticia-a' }) para no repetir el mismo texto en la jugada siguiente.
-async function crearSesion({ gameId, contentId, totalQuestions, mode, details }) {
+async function crearSesion({ gameId, contentId, totalQuestions, mode }) {
   const client = requireSupabase()
   const { data: authData, error: authError } = await client.auth.getUser()
   if (authError) throw authError
@@ -28,8 +26,7 @@ async function crearSesion({ gameId, contentId, totalQuestions, mode, details })
       game_id: gameId,
       content_id: contentId,
       total_questions: totalQuestions,
-      // U3-01: antes era `details: mode ? { mode } : {}`; se mantiene igual cuando no viene `details`
-      details: { ...(mode ? { mode } : {}), ...(details || {}) }
+      details: mode ? { mode } : {}
     })
     .select('id')
     .single()
@@ -95,10 +92,10 @@ export async function sesionSigueEnCurso(sessionId) {
  * siguen guardándose en esa. Así una partida interrumpida (recarga, el celular cierra
  * el navegador) no deja dos filas en game_sessions.
  */
-export function createGameProgressTracker({ gameId, contentId, totalQuestions, mode, resumeSessionId, details }) {
+export function createGameProgressTracker({ gameId, contentId, totalQuestions, mode, resumeSessionId }) {
   const sessionPromise = resumeSessionId
     ? Promise.resolve(resumeSessionId)
-    : crearSesion({ gameId, contentId, totalQuestions, mode, details })
+    : crearSesion({ gameId, contentId, totalQuestions, mode })
   sessionPromise.catch(error => {
     console.error('❌ No se pudo iniciar la sesión de juego en Supabase:', error)
   })
@@ -183,8 +180,7 @@ export async function cargarProgresoNube() {
 
   const { data: sessions, error: sessionsError } = await client
     .from('game_sessions')
-    // U3-01: se agrega `details` (variante sorteada de la Unidad 3)
-    .select('id, game_id, content_id, correct_answers, total_questions, score, answered_count, status, started_at, ended_at, details')
+    .select('id, game_id, content_id, correct_answers, total_questions, score, answered_count, status, started_at, ended_at')
     .eq('user_id', userId)
     .order('started_at', { ascending: true })
 
@@ -218,7 +214,6 @@ export async function cargarProgresoNube() {
       answeredCount: session.answered_count,
       completed: session.status === 'completed',
       status: session.status,
-      details: session.details || {},
       date: session.ended_at || session.started_at,
       respuestas: sessionResponses,
       errores: sessionResponses
