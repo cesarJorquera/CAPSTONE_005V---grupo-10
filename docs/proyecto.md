@@ -250,7 +250,19 @@ apunta al contenido que reside en el frontend.
 - Las respuestas solo se pueden insertar en una partida activa del mismo
   usuario. Su lectura se limita al propietario de la sesión.
 - No hay permiso para que un alumno vea datos de otro alumno.
-- No hay una política docente que habilite lectura de cursos/estudiantes.
+- La cuenta docente lee partidas y respuestas de todos (piloto sin cursos), pero
+  desde la migración `008` ya no puede leer `profiles` directamente: el Leo Dash
+  usa `leer_dashboard_docente` (SECURITY DEFINER) y muestra "Jugador N". Así el
+  anonimato se cumple también en la base, no solo en la pantalla.
+- Límites (`008`): tamaño máximo de `item_id`, `assessment_code`, `answer`,
+  `content_id` y `details`; máximo 100 partidas nuevas por estudiante en 10 minutos
+  y 500 respuestas por partida. Evitan que alguien llene el plan gratuito.
+- Registro de auditoría (`008`): la tabla `registro_auditoria` guarda cambios de
+  rol, cuentas eliminadas y consultas al Leo Dash (una cada 10 minutos por docente).
+  No tiene permisos para la app; se revisa en el panel de Supabase.
+- Cabeceras de seguridad en Netlify (`public/_headers` y `netlify.toml`):
+  `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` y
+  `Permissions-Policy`.
 - `VUE_APP_SUPABASE_ANON_KEY` es una clave pública de cliente; RLS es la
   frontera de acceso. Nunca incluir `service_role` en el frontend.
 - La conexión se configura en `.env.local` durante el desarrollo y en variables
@@ -258,6 +270,17 @@ apunta al contenido que reside en el frontend.
   versiona.
 - El resultado correcto lo calcula el cliente web; usarlo para analítica
   formativa es posible, pero no asumir que es inviolable.
+
+### Limitaciones conocidas (deuda técnica declarada)
+
+| Tema | Riesgo | Mejora prevista |
+| --- | --- | --- |
+| La clave de Gemini (`VUE_APP_GEMINI_API_KEY`) viaja en el JavaScript del navegador | Alguien puede copiarla y gastar la cuota | Llamar a Gemini desde una Supabase Edge Function con límite por estudiante; mientras tanto, restringir la clave en Google Cloud |
+| Las salas de Leo Ideas usan canales públicos de Realtime y no piden sesión | Con el código de 6 dígitos se pueden enviar respuestas sin límite | Exigir sesión y usar canales privados (Realtime Authorization) |
+| `is_correct` lo calcula el navegador | Un estudiante con conocimientos técnicos puede marcar respuestas como correctas (solo afecta sus datos) | Corregir en una función del servidor si la app se usa para calificar |
+| La cuenta docente ve a todos los estudiantes | Aceptable en el piloto | Tablas de cursos y matrículas |
+| Tamaño del CSS (≈3,3 MB) y de `app.js` | Carga más lenta en celulares | Revisar la purga de Tailwind y dividir el código por rutas |
+| Dependencias con avisos de `npm audit` | Bajo: la mayoría son de compilación o de render en servidor, que no se usa | Actualizar Vue y las herramientas de compilación en una rama de prueba |
 
 ## 6. Flujo de guardado del progreso
 
@@ -272,6 +295,12 @@ apunta al contenido que reside en el frontend.
    `game_sessions`.
 5. Al completar, el componente llama `complete()`. Al abandonar normalmente,
    el desmontaje del juego llama `abandon()`.
+
+Si se corta la conexión (MEJ-04), el tracker se recupera: una escritura fallida no
+bloquea las siguientes, si no se pudo crear la partida se reintenta en la próxima
+respuesta, y `complete()` no cierra la partida mientras quede una respuesta sin
+guardar. Al reintentar, las respuestas que ya estaban guardadas devuelven `23505`
+y se dan por guardadas, así que no se duplican.
 6. En el siguiente ingreso/restauración de sesión, `App.vue` consulta sesiones
    y respuestas propias y arma los objetos que usa el frontend.
 
@@ -283,9 +312,21 @@ recientes, que pueden corresponder a otra pestaña o dispositivo activo.
 ### Qué se prueba y qué no
 
 La prueba manual reportada verificó guardado de juego y abandono en Supabase.
-Eso confirma el flujo básico en la cuenta usada, no reemplaza pruebas de RLS
-entre dos cuentas, escenarios sin conexión, reintentos duplicados, volumen ni
-validación de permisos docente.
+
+`npm test` ejecuta pruebas automatizadas con `node:test`, sin dependencias nuevas
+(carpeta `pruebas/`):
+
+- `unidades.test.mjs`: valida el contenido de las 4 unidades (respuestas
+  correctas en rango, evidencias que existen en el texto, sorteos) y la lógica de
+  aprobación y desbloqueo (75% en lecturas y en "El debate", 3 de 4 retos por
+  habilidad en la Unidad 2).
+- `tracker.test.mjs`: simula caídas de red durante el guardado y comprueba que la
+  partida se puede reintentar sin duplicar respuestas.
+
+Las migraciones `001` a `008` se probaron en un PostgreSQL 16 local con un esquema
+`auth` simulado: aplicación repetida, Leo Dash, límites, auditoría y que la cuenta
+docente no lea `profiles`. Siguen sin pruebas automatizadas las pantallas y la
+seguridad RLS contra el Supabase real.
 
 ## 7. Clasificación de conceptos/habilidades
 
@@ -484,6 +525,7 @@ Scripts disponibles:
 
 ```powershell
 npm run lint
+npm test
 npm run build
 ```
 
@@ -516,6 +558,25 @@ que `001_profiles.sql` esté en el repositorio no prueba que se haya ejecutado
 esa migración en el proyecto compartido. Antes de modificar el esquema,
 comparar el estado remoto con los archivos y crear una migración nueva; no
 volver a ejecutar a ciegas scripts sobre un proyecto compartido.
+
+Migraciones posteriores:
+
+- `004_ruta_aprendizaje.sql`: juego 5 (ruta de la Unidad 1).
+- `005_teacher_dashboard.sql`: rol docente, políticas de lectura y función
+  `leer_dashboard_docente`.
+- `006_teacher_dashboard_daily_activity.sql`: actividad diaria del Leo Dash.
+- `007_unidades_3_y_4.sql`: juegos 6 (Unidad 3) y 7 (Unidad 4); en el Leo Dash
+  esos juegos se aprueban con 75% o más.
+- `008_seguridad_y_auditoria.sql`: anonimato en la base, límites y registro de
+  auditoría (ver sección 5).
+
+Estado conocido al 14-12-2026:
+
+| Migración | Supabase de pruebas (`leo-perfecto2`) | Supabase real |
+| --- | --- | --- |
+| 001–006 | Ejecutadas | Ejecutadas (la 005 estaba en una versión anterior; la 007 la reemplaza) |
+| 007 | Ejecutada el 14-12-2026 | Pendiente: ejecutar antes de publicar las Unidades 3 y 4 |
+| 008 | Pendiente | Pendiente |
 
 Commits de trabajo publicados en `feature/cesar`:
 
