@@ -4,13 +4,15 @@
        - Sin pistas ni reintentos; el alumno puede volver y cambiar respuestas hasta "Terminar lectura".
        - Las respuestas se guardan todas juntas al terminar (attempt_number = 1).
        - Se aprueba con unidad3.porcentajeAprobacion (75%). -->
-  <div class="lu" data-test="lectura-u3">
-    <LeoCarga v-if="fase === 'cargando'" variante="bloque" mensaje="Preparando tu lectura…" />
+  <!-- U4-01: la misma pantalla juega el desafío de la Unidad 4, "El debate" (prop unidadId = 'u4'):
+       las dos columnas son pestañas como los documentos de "El caso". Los textos que cambian están en `textos`. -->
+  <div class="lu" :class="'lu--' + unidadId" :data-test="unidadId === 'u4' ? 'desafio-u4' : 'lectura-u3'">
+    <LeoCarga v-if="fase === 'cargando'" variante="bloque" :mensaje="textos.cargando" />
 
     <div v-else-if="fase === 'error'" class="lu__centro">
       <LeoVacio
         tipo="error"
-        titulo="No pudimos preparar la lectura"
+        :titulo="textos.error"
         texto="Revisa tu conexión e inténtalo de nuevo."
         accion="Reintentar"
         @accion="cargar"
@@ -20,9 +22,9 @@
     <div v-else-if="fase === 'bloqueada'" class="lu__centro">
       <LeoVacio
         tipo="vacio"
-        etiqueta="Lectura bloqueada"
-        :titulo="unidad2Lista ? 'Primero aprueba la lectura anterior' : 'Primero completa la Unidad 2'"
-        :texto="unidad2Lista ? 'Las lecturas se abren en orden, al aprobar la anterior.' : 'La Unidad 3 pone a prueba lo que aprendiste en las unidades 1 y 2.'"
+        :etiqueta="textos.bloqueada"
+        :titulo="textos.bloqueadaTitulo"
+        :texto="textos.bloqueadaTexto"
         accion="Volver al camino"
         @accion="$emit('salir')"
       />
@@ -32,18 +34,18 @@
     <div v-else-if="fase === 'portada'" class="lu__portada">
       <LeoPersonaje estado="explica" :tamano="150" animar-al-entrar decorativo class="lu__portada-leo" />
       <section class="lu__tarjeta" aria-labelledby="lu-titulo-portada">
-        <LeoEtiqueta tono="ambar">{{ esCaso ? 'Desafío final · ' + nodo.tipoTexto : 'Lectura ' + numeroNodo + ' de ' + totalLecturas + ' · ' + nodo.tipoTexto }}</LeoEtiqueta>
+        <LeoEtiqueta :tono="textos.tono">{{ esCaso ? 'Desafío final · ' + nodo.tipoTexto : 'Lectura ' + numeroNodo + ' de ' + totalLecturas + ' · ' + nodo.tipoTexto }}</LeoEtiqueta>
         <h1 id="lu-titulo-portada" class="lu__titulo">{{ variante.titulo }}</h1>
         <p class="lu__meta">{{ preguntas.length }} preguntas · unos {{ minutos }} minutos</p>
         <p v-if="esCaso && variante.situacion" class="lu__situacion">{{ variante.situacion }}</p>
         <ul class="lu__reglas">
           <li><b>Sin pistas ni segundas oportunidades.</b> Es para demostrar lo que sabes.</li>
-          <li><b>{{ esCaso ? 'Los documentos quedan a la vista' : 'El texto queda a la vista' }}</b> todo el tiempo.</li>
-          <li><b>Puedes volver y cambiar tus respuestas</b> hasta pulsar "Terminar lectura".</li>
+          <li><b>{{ esCaso ? textos.documentosVisibles : 'El texto queda a la vista' }}</b> todo el tiempo.</li>
+          <li><b>Puedes volver y cambiar tus respuestas</b> hasta pulsar "{{ textos.terminar }}".</li>
           <li><b>Apruebas con {{ minimo }} de {{ preguntas.length }}</b> ({{ unidad.porcentajeAprobacion }}%). Al final verás cada respuesta explicada.</li>
         </ul>
         <div class="lu__acciones">
-          <LeoBoton data-test="btn-empezar-lectura" @click="empezar">Empezar lectura</LeoBoton>
+          <LeoBoton data-test="btn-empezar-lectura" @click="empezar">{{ textos.empezar }}</LeoBoton>
           <LeoBoton variante="secundario" @click="$emit('salir')">Volver al camino</LeoBoton>
         </div>
       </section>
@@ -78,7 +80,7 @@
           <!-- El caso: situación y pestañas por documento -->
           <template v-if="esCaso">
             <p class="lu__situacion">{{ variante.situacion }}</p>
-            <div class="lu__docs" role="tablist" aria-label="Documentos del caso">
+            <div class="lu__docs" role="tablist" :aria-label="unidadId === 'u4' ? 'Columnas del debate' : 'Documentos del caso'">
               <button
                 v-for="(doc, d) in variante.documentos"
                 :key="d"
@@ -140,7 +142,7 @@
               <div class="lu__botones">
                 <LeoBoton variante="secundario" :disabled="indice === 0 || fase === 'guardando'" @click="irA(indice - 1)">Anterior</LeoBoton>
                 <LeoBoton v-if="indice < preguntas.length - 1" :disabled="fase === 'guardando'" data-test="btn-siguiente" @click="irA(indice + 1)">Siguiente</LeoBoton>
-                <LeoBoton v-else :disabled="fase === 'guardando'" data-test="btn-terminar" @click="pedirTerminar">Terminar lectura</LeoBoton>
+                <LeoBoton v-else :disabled="fase === 'guardando'" data-test="btn-terminar" @click="pedirTerminar">{{ textos.terminar }}</LeoBoton>
               </div>
               <button
                 v-if="indice < preguntas.length - 1"
@@ -149,7 +151,7 @@
                 :disabled="fase === 'guardando'"
                 data-test="btn-terminar-lectura"
                 @click="pedirTerminar"
-              >Terminar lectura</button>
+              >{{ textos.terminar }}</button>
               <p v-if="fase === 'guardando'" class="lu__estado" role="status">Guardando tus respuestas…</p>
               <div v-if="errorGuardado" class="lu__error" role="alert">
                 {{ errorGuardado }}
@@ -163,7 +165,7 @@
             <div class="lu__resultado" data-test="resultado-lectura">
               <LeoPersonaje :estado="resultado.aprobada ? 'celebra' : 'animo'" :tamano="92" animar-al-entrar decorativo />
               <div>
-                <LeoEtiqueta :tono="resultado.aprobada ? 'verde' : 'ambar'">{{ resultado.aprobada ? 'Lectura aprobada' : 'Todavía no apruebas' }}</LeoEtiqueta>
+                <LeoEtiqueta :tono="resultado.aprobada ? 'verde' : 'ambar'">{{ resultado.aprobada ? textos.aprobada : 'Todavía no apruebas' }}</LeoEtiqueta>
                 <h1 class="lu__resultado-titulo">{{ resultado.correctas }} de {{ resultado.total }} correctas · {{ resultado.porcentaje }}%</h1>
                 <p class="lu__resultado-texto">
                   {{ resultado.aprobada
@@ -207,7 +209,7 @@
             <div class="lu__botones">
               <LeoBoton variante="secundario" @click="$emit('salir')">Volver al camino</LeoBoton>
               <LeoBoton v-if="resultado.aprobada && siguienteNodo" data-test="btn-siguiente-lectura" @click="$emit('abrir-lectura', siguienteNodo.id)">{{ siguienteNodo.tipo === 'caso' ? 'Seguir al desafío final' : 'Seguir a la lectura ' + (numeroNodo + 1) }}</LeoBoton>
-              <LeoBoton v-else-if="!resultado.aprobada" data-test="btn-otro-texto" @click="otroTexto">{{ nodo.variantes.length > 1 ? 'Intentar con otro texto' : 'Intentar de nuevo' }}</LeoBoton>
+              <LeoBoton v-else-if="!resultado.aprobada" data-test="btn-otro-texto" @click="otroTexto">{{ nodo.variantes.length > 1 ? textos.otroTexto : 'Intentar de nuevo' }}</LeoBoton>
             </div>
           </template>
         </section>
@@ -241,7 +243,9 @@ import {
   correctaLegible,
   minimoParaAprobar
 } from '@/utils/lectura.js'
-import { progresoUnidad3, estadoCaminoUnidad3, unidad2Aprobada } from '@/utils/progresoUnidades.js'
+import { progresoUnidad3, estadoCaminoUnidad3, unidad2Aprobada, unidad3Aprobada, progresoUnidad4 } from '@/utils/progresoUnidades.js'
+import { estadoDeNodos } from '../progresoRuta'
+import unidad4 from '@/data/ruta/unidad4.js' // U4-01
 import { cargarProgresoNube, createGameProgressTracker } from '@/utils/supabaseProgress.js'
 import { registrarSalida, liberarSalida } from '@/utils/confirmarSalida.js'
 import LecturaTexto from './LecturaTexto.vue'
@@ -262,9 +266,24 @@ const NOMBRES_HABILIDAD = {
   conector: 'Conector en contexto',
   comparar_fuentes: 'Comparar fuentes',
   tono: 'Tono',
-  tipo_texto: 'Tipo de texto'
+  tipo_texto: 'Tipo de texto',
+  // U4-01: habilidades del desafío de la Unidad 4
+  tesis: 'Tesis',
+  argumento: 'Argumentos',
+  hecho_opinion: 'Hecho u opinión',
+  argumento_debil: 'Argumento débil',
+  fuente: 'Confiabilidad de la fuente',
+  comparar: 'Comparar las columnas'
 }
-const NOMBRES_TIPO = { evidencia: 'Respuesta con evidencia', ordenar: 'Ordenar', clasificar: 'Clasificar', tocar: 'Toca las palabras', vf: 'Verdadero o falso' }
+const NOMBRES_TIPO = { evidencia: 'Respuesta con evidencia', ordenar: 'Ordenar', clasificar: 'Clasificar', tocar: 'Toca las palabras', vf: 'Verdadero o falso', semaforo: 'Semáforo de fuentes' }
+
+// U4-01: datos de "El debate" con la forma de una unidad de lecturas (un solo nodo, sin siguiente)
+const DESAFIO_U4 = {
+  id: unidad4.id,
+  gameId: unidad4.gameId,
+  porcentajeAprobacion: unidad4.porcentajeAprobacion,
+  nodos: [unidad4.desafio]
+}
 
 export default {
   name: 'LecturaUnidad3',
@@ -272,12 +291,15 @@ export default {
   props: {
     nodoId: { type: String, required: true },
     /** La cuenta docente puede abrir cualquier lectura con contenido (para revisarla) */
-    esDocente: { type: Boolean, default: false }
+    esDocente: { type: Boolean, default: false },
+    /** U4-01: 'u3' (lecturas de la Unidad 3) o 'u4' (desafío "El debate" de la Unidad 4) */
+    unidadId: { type: String, default: 'u3' }
   },
   emits: ['salir', 'abrir-lectura'],
   data() {
     return {
-      unidad,
+      // U4-01: `unidad` pasó a ser un computed (depende de unidadId). Antes:
+      // unidad,
       fase: 'cargando',
       progreso: {},
       unidad2Lista: false,
@@ -297,12 +319,56 @@ export default {
     }
   },
   computed: {
+    // U4-01: datos de la unidad que se juega
+    unidad() {
+      return this.unidadId === 'u4' ? DESAFIO_U4 : unidad
+    },
+    // U4-01: textos que cambian entre las lecturas de la Unidad 3 y el desafío de la Unidad 4
+    textos() {
+      if (this.unidadId === 'u4') {
+        return {
+          cargando: 'Preparando el desafío…',
+          error: 'No pudimos preparar el desafío',
+          bloqueada: 'Desafío bloqueado',
+          bloqueadaTitulo: this.anteriorLista ? 'Primero completa los pasos anteriores' : 'Primero completa la Unidad 3',
+          bloqueadaTexto: this.anteriorLista
+            ? 'El desafío se abre al terminar las lecciones y prácticas de la Unidad 4.'
+            : 'La Unidad 4 se abre cuando apruebas todas las lecturas de la Unidad 3.',
+          tono: 'violeta',
+          documentosVisibles: 'Las dos columnas quedan a la vista',
+          empezar: 'Empezar desafío',
+          terminar: 'Terminar desafío',
+          aprobada: 'Desafío aprobado',
+          otroTexto: 'Intentar con otro tema'
+        }
+      }
+      return {
+        cargando: 'Preparando tu lectura…',
+        error: 'No pudimos preparar la lectura',
+        bloqueada: 'Lectura bloqueada',
+        bloqueadaTitulo: this.anteriorLista ? 'Primero aprueba la lectura anterior' : 'Primero completa la Unidad 2',
+        bloqueadaTexto: this.anteriorLista
+          ? 'Las lecturas se abren en orden, al aprobar la anterior.'
+          : 'La Unidad 3 pone a prueba lo que aprendiste en las unidades 1 y 2.',
+        tono: 'ambar',
+        documentosVisibles: 'Los documentos quedan a la vista',
+        empezar: 'Empezar lectura',
+        terminar: 'Terminar lectura',
+        aprobada: 'Lectura aprobada',
+        otroTexto: 'Intentar con otro texto'
+      }
+    },
+    // U4-01: ¿está aprobada la unidad anterior? (Unidad 2 para las lecturas, Unidad 3 para el debate)
+    anteriorLista() {
+      return this.unidad2Lista
+    },
     nodo() {
-      return unidad.nodos.find(n => n.id === this.nodoId)
+      return this.unidad.nodos.find(n => n.id === this.nodoId)
     },
     /** "El caso": varios documentos en pestañas, evidencia como [documento, párrafo, oración] */
     esCaso() {
-      return !!this.nodo && this.nodo.tipo === 'caso'
+      // U4-01: "El debate" también trae documentos (las dos columnas). Antes: this.nodo.tipo === 'caso'
+      return !!this.nodo && (this.nodo.tipo === 'caso' || this.nodo.tipo === 'debate')
     },
     /** Lo que se muestra en el panel del texto: la lectura, o el documento elegido del caso */
     textoVisible() {
@@ -322,17 +388,17 @@ export default {
       return this.esCaso ? [...new Set(this.marcadas.map(m => m[0]))] : []
     },
     numeroNodo() {
-      return unidad.nodos.indexOf(this.nodo) + 1
+      return this.unidad.nodos.indexOf(this.nodo) + 1
     },
     totalLecturas() {
-      return unidad.nodos.filter(n => n.tipo === 'lectura').length
+      return this.unidad.nodos.filter(n => n.tipo === 'lectura').length
     },
     siguienteNodo() {
-      const siguiente = unidad.nodos[this.numeroNodo]
+      const siguiente = this.unidad.nodos[this.numeroNodo]
       return siguiente && siguiente.variantes.length ? siguiente : null
     },
     minimo() {
-      return minimoParaAprobar(this.preguntas.length, unidad.porcentajeAprobacion)
+      return minimoParaAprobar(this.preguntas.length, this.unidad.porcentajeAprobacion)
     },
     minutos() {
       return Math.max(5, Math.round(this.preguntas.length * 1.5))
@@ -375,7 +441,9 @@ export default {
   },
   methods: {
     avisoSalida() {
-      return this.fase === 'lectura' ? { tipo: 'lectura' } : null
+      // U4-01: el desafío de la Unidad 4 tiene su propio texto de aviso
+      if (this.fase !== 'lectura') return null
+      return { tipo: this.unidadId === 'u4' ? 'desafio' : 'lectura' }
     },
     async cargar() {
       this.fase = 'cargando'
@@ -389,6 +457,20 @@ export default {
       } catch (error) {
         console.error('No se pudo cargar el progreso de la Unidad 3:', error)
         this.fase = 'error'
+        return
+      }
+      // U4-01: "El debate" se abre con la Unidad 3 aprobada y los pasos anteriores de la Unidad 4 hechos
+      if (this.unidadId === 'u4') {
+        const p4 = progresoUnidad4(sesiones)
+        this.progreso = { [unidad4.desafio.id]: p4.desafio }
+        this.unidad2Lista = unidad3Aprobada(sesiones) // aquí "anterior" es la Unidad 3
+        const nodoCamino = estadoDeNodos(unidad4.nodos, p4.completadas).find(n => n.tareaId === unidad4.desafio.id)
+        const abiertoU4 = this.esDocente || (this.unidad2Lista && nodoCamino && nodoCamino.estado !== 'bloqueado')
+        if (!abiertoU4) {
+          this.fase = 'bloqueada'
+          return
+        }
+        this.prepararJugada()
         return
       }
       this.progreso = progresoUnidad3(sesiones)
@@ -421,7 +503,7 @@ export default {
     empezar() {
       // La sesión se crea al empezar (queda "en curso"); las respuestas se guardan al terminar.
       this.tracker = createGameProgressTracker({
-        gameId: unidad.gameId,
+        gameId: this.unidad.gameId,
         contentId: this.nodo.id,
         totalQuestions: this.preguntas.length,
         mode: 'ruta',
@@ -593,6 +675,12 @@ export default {
 .lu__doc-titulo { font: 600 0.9rem/1.25 'Lexend', system-ui, sans-serif; color: #14233b; }
 .lu__doc-marca { font: 700 0.7rem 'Lexend', system-ui, sans-serif; color: #8a5a00; background: #fff3cf; border-radius: 999px; padding: 0.05rem 0.5rem; }
 .lu__doc--activo { border-color: #2568c4; background: #e4f0fb; }
+/* U4-01: en el desafío de la Unidad 4, las pestañas de las columnas en violeta */
+.lu--u4 .lu__doc--activo { border-color: #6b55c0; background: #ece8fa; }
+/* U4-01: acentos de la Unidad 4 en violeta (en la Unidad 3 son ámbar). La evidencia marcada sigue en ámbar. */
+.lu--u4 .lu__situacion { background: #f7f5fd; border-left-color: #6b55c0; }
+.lu--u4 .lu__doc-tipo { color: #5a45a8; }
+.lu--u4 :deep(.lt__tipo) { color: #5a45a8; }
 
 /* Runner */
 .lu__pestanas {

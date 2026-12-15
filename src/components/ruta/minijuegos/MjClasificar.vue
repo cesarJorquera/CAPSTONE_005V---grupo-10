@@ -1,10 +1,14 @@
 <template>
   <div class="space-y-6">
     <p class="text-xl font-semibold text-gray-800">{{ ejercicio.enunciado }}</p>
+    <!-- U4-01: la ayuda se puede cambiar (en la Unidad 4 se clasifican oraciones). Antes era fija:
     <p class="text-sm text-gray-600">Toca una palabra y después toca la caja donde va.</p>
+    -->
+    <p class="text-sm text-gray-600">{{ ejercicio.ayuda || 'Toca una palabra y después toca la caja donde va.' }}</p>
 
     <!-- Banco: fichas que todavía no están en una caja -->
-    <div class="flex flex-wrap justify-center gap-2 p-3 rounded-xl bg-white shadow">
+    <!-- U4-01: `fichasLargas` (oraciones) agrega la clase mj-largas. Antes: flex flex-wrap justify-center gap-2 p-3 rounded-xl bg-white shadow -->
+    <div class="flex flex-wrap justify-center gap-2 p-3 rounded-xl bg-white shadow" :class="{ 'mj-largas': ejercicio.fichasLargas }">
       <button
         v-for="i in fichasSinUbicar"
         :key="i"
@@ -108,3 +112,8 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+/* U4-01: fichas con oraciones completas (Unidad 4) */
+.mj-largas button { font-size: 1rem; font-weight: 600; line-height: 1.35; text-align: left; }
+</style>

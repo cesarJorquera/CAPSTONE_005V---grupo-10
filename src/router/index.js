@@ -41,6 +41,7 @@ import RutaUnidad2 from '../components/ruta/RutaUnidad2.vue'
 import RutaUnidad3 from '../components/ruta/RutaUnidad3.vue'
 import LecturaUnidad3 from '../components/ruta/lectura/LecturaUnidad3.vue'
 import unidad3 from '../data/ruta/unidad3.js'
+import RutaUnidad4 from '../components/ruta/RutaUnidad4.vue' // U4-01
 import pant_reglas_game1 from '../components/pant_reglas_game1.vue'
 import pant_game_1 from '../components/pant_game_1.vue'
 import pant_reglas_game2 from '../components/pant_reglas_game2.vue'
@@ -103,6 +104,10 @@ const routes = [
   // U3-01: la lectura va sin menú lateral (como los juegos) y a todo el ancho, para dar espacio al texto
   { path: '/ruta/unidad-3', name: 'ruta-unidad3', component: RutaUnidad3, meta: { ...APP, seccion: 'inicio', ancho: true, titulo: 'Unidad 3', atras: 'inicio' } },
   { path: '/ruta/unidad-3/:nodoId', name: 'lectura-unidad3', component: LecturaUnidad3, meta: { ...JUEGO, ancho: true, titulo: 'Unidad 3' }, beforeEnter: lecturaUnidad3Valida },
+  // U4-01: camino de la Unidad 4 (las lecciones y prácticas se juegan en la misma pantalla, como la Unidad 1)
+  // y su desafío "El debate", que reutiliza la pantalla de lectura de la Unidad 3 (sin menú, a todo el ancho)
+  { path: '/ruta/unidad-4', name: 'ruta-unidad4', component: RutaUnidad4, meta: { ...APP, seccion: 'inicio', titulo: 'Unidad 4 · Ojo crítico', atras: 'inicio' } },
+  { path: '/ruta/unidad-4/debate', name: 'desafio-unidad4', component: LecturaUnidad3, meta: { ...JUEGO, ancho: true, titulo: 'Unidad 4' } },
   { path: '/juego/1/:textId/reglas', name: 'juego1-reglas', component: pant_reglas_game1, meta: { ...APP, seccion: 'inicio', titulo: 'Instrucciones', atras: 'inicio' }, beforeEnter: textoJuego1Valido },
   { path: '/juego/1/:textId', name: 'juego1', component: pant_game_1, meta: { ...JUEGO, mascota: true, avance: to => ({ juego: 1, contenido: to.params.textId }) }, beforeEnter: textoJuego1Valido },
   { path: '/juego/2/:textId/reglas', name: 'juego2-reglas', component: pant_reglas_game2, meta: { ...APP, seccion: 'inicio', titulo: 'Instrucciones', atras: 'inicio' }, beforeEnter: textoJuego2Valido },

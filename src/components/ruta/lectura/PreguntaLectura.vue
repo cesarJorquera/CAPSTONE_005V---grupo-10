@@ -2,7 +2,8 @@
   <!-- U3-01: una pregunta de la lectura en formato prueba: no corrige al responder.
        La respuesta vive en la pantalla que la usa (`valor`) y se cambia con el evento `cambiar`,
        así el alumno puede volver a una pregunta y cambiarla hasta terminar la lectura.
-       Tipos: elegir, vf, tocar, clasificar, ordenar y evidencia (paso 1 aquí; el paso 2 se hace en el texto). -->
+       Tipos: elegir, vf, tocar, clasificar, ordenar y evidencia (paso 1 aquí; el paso 2 se hace en el texto).
+       U4-01: también semaforo (desafío de la Unidad 4). -->
   <div class="pl">
     <blockquote v-if="pregunta.cita" class="pl__cita">
       "{{ pregunta.cita.texto }}"
@@ -42,13 +43,23 @@
     <div v-if="pregunta.tipo === 'evidencia'" class="pl__evidencia" :class="{ 'pl__evidencia--lista': valor && valor.oracion }">
       <p class="pl__paso">
         <span class="pl__paso-num" :class="{ 'pl__paso-num--hecho': valor && valor.oracion }">2</span>
-        Toca {{ documentos ? 'en un documento' : 'en el texto' }} la oración que lo demuestra
+        Toca {{ documentos ? (esDebate ? 'en una columna' : 'en un documento') : 'en el texto' }} la oración que lo demuestra
       </p>
       <p class="pl__evidencia-estado" data-test="evidencia-estado">
         {{ valor && valor.oracion ? 'Oración elegida: ' + nombreOracion(valor.oracion, documentos) + '.' : 'Todavía no eliges una oración.' }}
       </p>
       <button v-if="mostrarIrAlTexto" type="button" class="pl__link" @click="$emit('ir-al-texto')">Elegir en el texto</button>
     </div>
+
+    <!-- U4-01: Semáforo de fuentes (desafío de la Unidad 4). Sin corrección hasta terminar. -->
+    <SemaforoFuentes
+      v-if="pregunta.tipo === 'semaforo'"
+      :fuente="pregunta.fuente"
+      :razones="pregunta.razones"
+      :orden="pregunta.orden"
+      :valor="valor"
+      @cambiar="$emit('cambiar', $event)"
+    />
 
     <!-- Tocar palabras -->
     <div v-if="pregunta.tipo === 'tocar'" class="pl__palabras">
@@ -67,7 +78,10 @@
 
     <!-- Clasificar -->
     <div v-if="pregunta.tipo === 'clasificar'" class="pl__clasificar">
+      <!-- U4-01: la pregunta puede traer su propia ayuda (en la Unidad 4 se clasifican oraciones). Antes era fija:
       <p class="pl__ayuda">Toca un hecho y luego la caja donde va.</p>
+      -->
+      <p class="pl__ayuda">{{ pregunta.ayuda || 'Toca un hecho y luego la caja donde va.' }}</p>
       <div class="pl__fichas">
         <button
           v-for="i in fichasSinUbicar"
@@ -79,7 +93,7 @@
           :data-test="'ficha-' + i"
           @click="fichaElegida = fichaElegida === i ? null : i"
         >{{ pregunta.fichas[i].texto }}</button>
-        <p v-if="!fichasSinUbicar.length" class="pl__ayuda">Todos los hechos están en una caja.</p>
+        <p v-if="!fichasSinUbicar.length" class="pl__ayuda">{{ pregunta.ayuda ? 'Todas las oraciones están en una caja.' : 'Todos los hechos están en una caja.' }}</p>
       </div>
       <div class="pl__cajas">
         <div v-for="caja in pregunta.cajas" :key="caja.id" class="pl__caja" :class="{ 'pl__caja--activa': fichaElegida !== null }">
@@ -136,11 +150,13 @@
 
 <script>
 import { nombreOracion } from '@/utils/lectura.js'
+import SemaforoFuentes from '../SemaforoFuentes.vue' // U4-01
 
 const SIGNOS = /^[.,;:!?¡¿"()«»-]+$/
 
 export default {
   name: 'PreguntaLectura',
+  components: { SemaforoFuentes },
   props: {
     /** Pregunta preparada (con `orden` mezclado; ver prepararPregunta en utils/lectura.js) */
     pregunta: { type: Object, required: true },
@@ -158,6 +174,10 @@ export default {
     }
   },
   computed: {
+    // U4-01: en "El debate" los documentos son columnas
+    esDebate() {
+      return String(this.pregunta.id || '').startsWith('u4-debate')
+    },
     idEnunciado() {
       return 'enunciado-' + this.pregunta.id
     },

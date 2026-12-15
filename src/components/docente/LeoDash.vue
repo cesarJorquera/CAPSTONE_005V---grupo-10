@@ -62,6 +62,7 @@
               <option value="1">Unidad 1</option>
               <option value="2">Unidad 2</option>
               <option value="3">Unidad 3</option>
+              <option value="4">Unidad 4</option>
             </select>
           </label>
           <label class="col-span-2 text-sm font-bold text-leo-texto sm:col-span-1">
@@ -139,8 +140,9 @@
           </div>
           <span class="rounded-full bg-sky-50 px-3 py-1.5 text-sm font-bold text-sky-900">{{ periodo }} días</span>
         </div>
-        <!-- U3-01: tres unidades; en pantallas grandes van en tres columnas -->
-        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <!-- U3-01: tres unidades; en pantallas grandes van en tres columnas.
+             U4-01: cuatro unidades, en 2 × 2 (antes: md:grid-cols-2 xl:grid-cols-3) -->
+        <div class="grid gap-4 md:grid-cols-2">
           <article
             v-for="unidad in resumenesUnidades"
             :key="unidad.id"
@@ -262,11 +264,17 @@
                   <dt class="text-sm font-bold text-leo-suave">Lecturas U3</dt>
                   <dd class="mt-0.5 text-base font-semibold text-leo-texto">{{ progresoRuta(alumno, 3) }}</dd>
                 </div>
+                <!-- U4-01 -->
+                <div>
+                  <dt class="text-sm font-bold text-leo-suave">Ojo crítico U4</dt>
+                  <dd class="mt-0.5 text-base font-semibold text-leo-texto">{{ progresoRuta(alumno, 4) }}</dd>
+                </div>
               </dl>
             </article>
           </div>
           <div class="hidden overflow-x-auto lg:block">
-            <table class="w-full min-w-[1000px] text-left text-base">
+            <!-- U4-01: una columna más (antes min-w-[1000px]) -->
+            <table class="w-full min-w-[1100px] text-left text-base">
               <thead class="border-b border-leo-linea text-sm uppercase text-leo-suave">
                 <tr>
                   <th scope="col" class="px-3 py-3">Jugador</th>
@@ -274,6 +282,7 @@
                   <th scope="col" class="px-3 py-3">Ruta U1</th>
                   <th scope="col" class="px-3 py-3">Ruta U2</th>
                   <th scope="col" class="px-3 py-3">Lecturas U3</th>
+                  <th scope="col" class="px-3 py-3">Ojo crítico U4</th>
                   <th scope="col" class="px-3 py-3">Racha actual</th>
                   <th scope="col" class="px-3 py-3">Récord</th>
                   <th scope="col" class="px-3 py-3">Días activos total</th>
@@ -289,6 +298,7 @@
                   <td class="px-3 py-3 text-leo-texto">{{ progresoRuta(alumno, 1) }}</td>
                   <td class="px-3 py-3 text-leo-texto">{{ progresoRuta(alumno, 2) }}</td>
                   <td class="px-3 py-3 text-leo-texto">{{ progresoRuta(alumno, 3) }}</td>
+                  <td class="px-3 py-3 text-leo-texto">{{ progresoRuta(alumno, 4) }}</td>
                   <td class="px-3 py-3 font-bold text-leo-texto">{{ alumno.currentStreakDays }} días</td>
                   <td class="px-3 py-3 font-semibold text-leo-texto">{{ alumno.bestStreakDays }} días</td>
                   <td class="px-3 py-3 text-leo-texto">{{ alumno.activeDays }}</td>
@@ -365,6 +375,7 @@
 import unidad1 from '@/data/ruta/unidad1'
 import unidad2 from '@/data/ruta/unidad2'
 import unidad3 from '@/data/ruta/unidad3' // U3-01
+import unidad4 from '@/data/ruta/unidad4' // U4-01
 import { cargarDatosDashboardDocente, escucharCambiosDashboardDocente } from '@/utils/docenteDashboard'
 
 const ETIQUETAS_HABILIDAD = {
@@ -380,6 +391,12 @@ const ETIQUETAS_HABILIDAD = {
   'reading.vocabulario_contexto': 'Vocabulario en contexto',
   'reading.integrar_informacion': 'Integrar información',
   'text.instructivo': 'Tipo de texto: instructivo',
+  // U4-01: habilidades de la Unidad 4 (Ojo crítico)
+  'reading.hecho_opinion': 'Hecho u opinión',
+  'reading.tesis_argumentos': 'Tesis y argumentos',
+  'reading.evaluar_argumentos': 'Evaluar argumentos',
+  'reading.confiabilidad_fuente': 'Confiabilidad de fuentes',
+  'reading.titulares': 'Titulares',
   'language.noun': 'Sustantivos',
   'language.verb': 'Verbos',
   'language.adjective': 'Adjetivos',
@@ -452,8 +469,8 @@ export default {
       )
     },
     resumenesUnidades() {
-      // U3-01: antes era [1, 2]
-      return [1, 2, 3].map(id => {
+      // U3-01: antes era [1, 2]. U4-01: se suma la Unidad 4 (antes [1, 2, 3])
+      return [1, 2, 3, 4].map(id => {
         const alumnos = this.estudiantesFiltrados
         const habilidades = alumnos.flatMap(alumno =>
           (alumno.periodSkills || []).filter(habilidad => Number(habilidad.unitId) === id)
@@ -470,7 +487,7 @@ export default {
         return {
           id,
           // U3-01: antes era `id === 1 ? 'Lenguaje' : 'Comprensión lectora'`
-          titulo: { 1: 'Lenguaje', 2: 'Comprensión lectora', 3: 'Lecturas completas' }[id],
+          titulo: { 1: 'Lenguaje', 2: 'Comprensión lectora', 3: 'Lecturas completas', 4: 'Ojo crítico' }[id],
           respuestas: primeras,
           correctas,
           precision: primeras ? Math.round((correctas / primeras) * 100) : null,
@@ -672,7 +689,7 @@ export default {
     },
     // U3-01: color de cada unidad (U1 azul, U2 verde, U3 ámbar)
     colorUnidad(id) {
-      return { 1: 'azul', 2: 'verde', 3: 'ambar' }[id] || 'azul'
+      return { 1: 'azul', 2: 'verde', 3: 'ambar', 4: 'violeta' }[id] || 'azul' // U4-01: violeta
     },
     nombreActividad(respuesta) {
       const itemId = String(respuesta.itemId || '')
@@ -680,6 +697,16 @@ export default {
       if (Number(respuesta.unitId) === 3) {
         const nodo = unidad3.nodos.find(n => itemId.startsWith(n.id + '-'))
         return nodo ? nodo.titulo : 'Lectura completa'
+      }
+      // U4-01: en la Unidad 4 los ids empiezan con el de su paso (u4-tesis-p3, u4-debate-a-q01);
+      // en las prácticas, con un prefijo propio (u4-p1-..., u4-p2-..., u4-t01)
+      if (Number(respuesta.unitId) === 4) {
+        const nodo = unidad4.nodos.find(n => itemId.startsWith(n.tareaId + '-'))
+        if (nodo) return nodo.titulo
+        if (itemId.startsWith('u4-p1-')) return 'Separa y ordena'
+        if (itemId.startsWith('u4-p2-')) return 'Detecta la persuasión'
+        if (/^u4-t\d/.test(itemId)) return 'Titulares que engañan'
+        return 'Ojo crítico'
       }
       if (Number(respuesta.unitId) === 2) {
         const tareaId = itemId.replace(/-pregunta$/, '')
@@ -704,6 +731,11 @@ export default {
       if (numeroUnidad === 3) {
         const hechas = unidad3.nodos.filter(nodo => ids.has(unidad3.gameId + ':' + nodo.id)).length
         return `${hechas} de ${unidad3.nodos.length} lecturas`
+      }
+      // U4-01: pasos de la Unidad 4 con 75% o más (la regla está en la migración 007)
+      if (numeroUnidad === 4) {
+        const hechos = unidad4.nodos.filter(nodo => ids.has(unidad4.gameId + ':' + nodo.tareaId)).length
+        return `${hechos} de ${unidad4.nodos.length} pasos`
       }
       if (numeroUnidad === 1) {
         const hechos = unidad1.nodos.filter(nodo => ids.has(unidad1.gameId + ':' + nodo.tareaId)).length
@@ -1129,6 +1161,15 @@ export default {
 .leo-dash__texto--azul { color: #1e40af; }
 .leo-dash__texto--verde { color: #115e59; }
 .leo-dash__texto--ambar { color: #8a5a00; }
+/* U4-01: Unidad 4 en violeta */
+.leo-dash__unidad--violeta {
+  border-color: #d3cbf2;
+  background: #f7f5fd;
+}
+.leo-dash__barra--violeta {
+  background: #6b55c0;
+}
+.leo-dash__texto--violeta { color: #5a45a8; }
 
 @keyframes leo-dash-mascota-flota {
   0%, 100% { transform: translateY(0) rotate(-2deg); }
