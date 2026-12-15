@@ -12,7 +12,6 @@ yarn-debug.log*
 yarn-error.log*
 /.cache
 *.local
-public/_redirects
 
 .DS_Store
 node_modules
