@@ -9,7 +9,9 @@ function requireSupabase() {
   return supabase
 }
 
-async function crearSesion({ gameId, contentId, totalQuestions, mode }) {
+// U3-01: `details` (opcional) se suma a la sesión; la Unidad 3 guarda ahí la variante sorteada
+// ({ variante: 'u3-noticia-a' }) para no repetir el mismo texto en la jugada siguiente.
+async function crearSesion({ gameId, contentId, totalQuestions, mode, details }) {
   const client = requireSupabase()
   const { data: authData, error: authError } = await client.auth.getUser()
   if (authError) throw authError
@@ -26,7 +28,8 @@ async function crearSesion({ gameId, contentId, totalQuestions, mode }) {
       game_id: gameId,
       content_id: contentId,
       total_questions: totalQuestions,
-      details: mode ? { mode } : {}
+      // U3-01: antes era `details: mode ? { mode } : {}`; se mantiene igual cuando no viene `details`
+      details: { ...(mode ? { mode } : {}), ...(details || {}) }
     })
     .select('id')
     .single()
@@ -92,20 +95,52 @@ export async function sesionSigueEnCurso(sessionId) {
  * siguen guardándose en esa. Así una partida interrumpida (recarga, el celular cierra
  * el navegador) no deja dos filas en game_sessions.
  */
-export function createGameProgressTracker({ gameId, contentId, totalQuestions, mode, resumeSessionId }) {
-  const sessionPromise = resumeSessionId
-    ? Promise.resolve(resumeSessionId)
-    : crearSesion({ gameId, contentId, totalQuestions, mode })
-  sessionPromise.catch(error => {
-    console.error('❌ No se pudo iniciar la sesión de juego en Supabase:', error)
-  })
+export function createGameProgressTracker({ gameId, contentId, totalQuestions, mode, resumeSessionId, details }) {
+  // MEJ-04: el tracker se recupera de una falla de red.
+  //  - Si no se pudo crear la sesión, se vuelve a intentar en la próxima escritura.
+  //  - Una escritura que falla ya no bloquea las siguientes: la cola sigue, y la respuesta
+  //    se puede volver a enviar (si ya estaba guardada, la base responde 23505 y se da por guardada).
+  //  - complete()/abandon() no cierran la partida mientras quede una respuesta sin guardar.
+  let sessionPromise = null
+  function obtenerSesion() {
+    if (!sessionPromise) {
+      sessionPromise = resumeSessionId
+        ? Promise.resolve(resumeSessionId)
+        : crearSesion({ gameId, contentId, totalQuestions, mode, details })
+      sessionPromise.catch(error => {
+        console.error('❌ No se pudo iniciar la sesión de juego en Supabase:', error)
+        sessionPromise = null // se reintenta en la próxima escritura
+      })
+    }
+    return sessionPromise
+  }
+  obtenerSesion()
+
   let pendingWrites = Promise.resolve()
+  const sinGuardar = new Set() // respuestas cuya última escritura falló
   let closed = false
+
+  function encolar(tarea) {
+    const resultado = pendingWrites.then(tarea)
+    pendingWrites = resultado.catch(() => {}) // una falla no bloquea la cola
+    return resultado
+  }
+
+  async function cerrar(status) {
+    if (closed) return
+    await pendingWrites
+    if (sinGuardar.size) {
+      throw new Error('Quedan respuestas sin guardar; la partida no se cierra todavía.')
+    }
+    const sessionId = await obtenerSesion()
+    await cerrarSesion(sessionId, status)
+    closed = true
+  }
 
   return {
     /** Identificador de la partida (para poder retomarla después). */
     sessionId() {
-      return sessionPromise
+      return obtenerSesion()
     },
 
     async record(response) {
@@ -113,26 +148,28 @@ export function createGameProgressTracker({ gameId, contentId, totalQuestions, m
       if (!response.itemId || typeof response.isCorrect !== 'boolean') {
         throw new Error('La respuesta necesita un identificador y un resultado válido.')
       }
-
-      pendingWrites = pendingWrites.then(async () => {
-        const sessionId = await sessionPromise
-        await guardarRespuesta(sessionId, response)
+      const clave = response.itemId + '#' + (response.attemptNumber || 1)
+      return encolar(async () => {
+        try {
+          const sessionId = await obtenerSesion()
+          await guardarRespuesta(sessionId, response)
+          sinGuardar.delete(clave)
+        } catch (error) {
+          sinGuardar.add(clave)
+          throw error
+        }
       })
-      return pendingWrites
     },
 
-    async complete() {
-      if (closed) return
-      await pendingWrites
-      const sessionId = await sessionPromise
-      await cerrarSesion(sessionId, 'completed')
-      closed = true
+    complete() {
+      return cerrar('completed')
     },
 
     async abandon() {
+      // Al abandonar no importa si quedó alguna respuesta sin guardar
       if (closed) return
       await pendingWrites
-      const sessionId = await sessionPromise
+      const sessionId = await obtenerSesion()
       await cerrarSesion(sessionId, 'abandoned')
       closed = true
     }
@@ -180,7 +217,8 @@ export async function cargarProgresoNube() {
 
   const { data: sessions, error: sessionsError } = await client
     .from('game_sessions')
-    .select('id, game_id, content_id, correct_answers, total_questions, score, answered_count, status, started_at, ended_at')
+    // U3-01: se agrega `details` (variante sorteada de la Unidad 3)
+    .select('id, game_id, content_id, correct_answers, total_questions, score, answered_count, status, started_at, ended_at, details')
     .eq('user_id', userId)
     .order('started_at', { ascending: true })
 
@@ -214,6 +252,7 @@ export async function cargarProgresoNube() {
       answeredCount: session.answered_count,
       completed: session.status === 'completed',
       status: session.status,
+      details: session.details || {},
       date: session.ended_at || session.started_at,
       respuestas: sessionResponses,
       errores: sessionResponses

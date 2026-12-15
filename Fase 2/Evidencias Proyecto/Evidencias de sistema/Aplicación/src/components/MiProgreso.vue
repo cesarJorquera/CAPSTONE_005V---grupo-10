@@ -27,7 +27,8 @@
         <h2 id="continuar-titulo" class="continuar__titulo" data-test="continuar-titulo">{{ continuar.titulo }}</h2>
 
         <div v-if="continuar.unidad || continuar.minutos || continuar.detalle" class="continuar__meta">
-          <LeoEtiqueta v-if="continuar.unidad" :tono="continuar.tipo === 'unidad2' ? 'verde' : 'azul'">{{ continuar.unidad }}</LeoEtiqueta>
+          <!-- U3-01: la Unidad 3 usa el ámbar de su tarjeta. U4-01: la Unidad 4, el violeta -->
+          <LeoEtiqueta v-if="continuar.unidad" :tono="tonoContinuar">{{ continuar.unidad }}</LeoEtiqueta>
           <span v-if="continuar.minutos">{{ continuar.minutos }} min</span>
           <span v-if="continuar.detalle">{{ continuar.detalle }}</span>
         </div>
@@ -48,7 +49,7 @@
             <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10 H16 M11 5 L16 10 L11 15" /></svg>
           </LeoBoton>
           <button
-            v-if="continuar.tipo !== 'unidad2'"
+            v-if="continuar.tipo !== 'unidad2' && continuar.tipo !== 'unidad3' && continuar.tipo !== 'unidad4'"
             type="button"
             class="inicio__enlace"
             data-test="ver-ruta"
@@ -115,7 +116,7 @@
             </span>
             <LeoEtiqueta v-if="u.bloqueada" tono="ambar">
               <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2" /><path d="M7 9 V6.5 a3 3 0 0 1 6 0 V9" /></svg>
-              Próximamente
+              {{ u.etiquetaBloqueo || 'Próximamente' }}
             </LeoEtiqueta>
             <button
               type="button"
@@ -257,10 +258,13 @@ import LeoPersonaje from './base/LeoPersonaje.vue' // UI-10
 import { siguienteLogro, marcarLogroVisto, textoLogro } from '../utils/logrosLeo' // UI-09
 import unidad1 from '../data/ruta/unidad1'
 import unidad2 from '../data/ruta/unidad2'
+import unidad3 from '../data/ruta/unidad3' // U3-01
+import { progresoUnidad3, estadoCaminoUnidad3, unidad2Aprobada, unidad3Aprobada, progresoUnidad4 } from '../utils/progresoUnidades' // U3-01, U4-01
+import unidad4 from '../data/ruta/unidad4' // U4-01
 import { estadoDeNodos } from './ruta/progresoRuta'
 import { cargarProgresoNube, sesionSigueEnCurso } from '../utils/supabaseProgress'
 import { listarAvancesGuardados } from '../utils/avanceJuego'
-import { elegirContinuar, contarPasos } from '../utils/continuarInicio'
+import { elegirContinuar, contarPasos, continuarUnidad3, continuarUnidad4 } from '../utils/continuarInicio'
 import { primerNombre } from '../utils/nombre'
 import { sonidosActivos, animacionesActivas } from '../utils/preferencias'
 
@@ -269,7 +273,9 @@ import { sonidosActivos, animacionesActivas } from '../utils/preferencias'
 const ICONOS = {
   u1: '<svg viewBox="0 0 32 32" width="100%" height="100%" aria-hidden="true"><path d="M3 9 Q9.5 6.5 16 10 Q22.5 6.5 29 9 V25 Q22.5 22.5 16 26 Q9.5 22.5 3 25 Z" fill="#2568c4"/><path d="M16 10 V26" stroke="#fff" stroke-width="1.6"/><path d="M6.5 13 Q10.5 12 13 13.5 M6.5 17 Q10.5 16 13 17.5 M19 13.5 Q21.5 12 25.5 13 M19 17.5 Q21.5 16 25.5 17" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>',
   u2: '<svg viewBox="0 0 32 32" width="100%" height="100%" aria-hidden="true"><rect x="4" y="5" width="18" height="22" rx="3" fill="#1f7a47"/><path d="M8 11 H18 M8 15 H18 M8 19 H13" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="22" cy="21" r="5.5" fill="#fff" stroke="#1f7a47" stroke-width="2.4"/><path d="M26 25 L29.5 28.5" stroke="#1f7a47" stroke-width="2.8" stroke-linecap="round"/></svg>',
-  u3: '<svg viewBox="0 0 32 32" width="100%" height="100%" aria-hidden="true"><path d="M16 3 L19 12 L28 16 L19 20 L16 29 L13 20 L4 16 L13 12 Z" fill="#b07a00"/><circle cx="16" cy="16" r="3" fill="#fff"/></svg>'
+  u3: '<svg viewBox="0 0 32 32" width="100%" height="100%" aria-hidden="true"><path d="M16 3 L19 12 L28 16 L19 20 L16 29 L13 20 L4 16 L13 12 Z" fill="#b07a00"/><circle cx="16" cy="16" r="3" fill="#fff"/></svg>',
+  // U4-01: Ojo crítico (un ojo, en violeta)
+  u4: '<svg viewBox="0 0 32 32" width="100%" height="100%" aria-hidden="true"><path d="M3 16 Q16 4 29 16 Q16 28 3 16 Z" fill="#6b55c0"/><circle cx="16" cy="16" r="5.5" fill="#fff"/><circle cx="16" cy="16" r="2.6" fill="#3d2d80"/></svg>'
 }
 
 const CLAVE_ENTRADA = 'leo-perfecto-inicio-animado'
@@ -294,6 +300,11 @@ export default {
     isReturningUser: {
       type: Boolean,
       default: false
+    },
+    // U3-01: la cuenta docente puede entrar a la Unidad 3 sin haber aprobado la Unidad 2
+    esDocente: {
+      type: Boolean,
+      default: false
     }
   },
   
@@ -311,7 +322,7 @@ export default {
       // --- UI-05 ---
       sesionesNube: null, // progreso recién pedido a Supabase (null = usar el que trae App.vue)
       partida: null, // partida interrumpida en este dispositivo (ya verificada)
-      detalleAbierto: null, // 'u1' | 'u2' | 'u3' | null
+      detalleAbierto: null, // 'u1' | 'u2' | 'u3' | 'u4' | null
       esAncho: false, // >= 768px: Leo con la burbuja arriba; si no, al lado
       consultaAncho: null,
       alCambiarAncho: null,
@@ -345,7 +356,39 @@ export default {
       return contarPasos(this.nodosRuta)
     },
     continuar() {
-      return elegirContinuar({ partida: this.partida, unidad: unidad1, nodos: this.nodosRuta })
+      const propuesta = elegirContinuar({ partida: this.partida, unidad: unidad1, nodos: this.nodosRuta })
+      // U3-01: con la Unidad 1 terminada y la Unidad 2 aprobada, se propone la Unidad 3
+      // U4-01: y con la Unidad 3 aprobada, la Unidad 4
+      if (propuesta.tipo === 'unidad2' && this.unidad2Lista) {
+        if (this.unidad3Lista) return continuarUnidad4(this.nodosUnidad4)
+        return continuarUnidad3(this.caminoUnidad3)
+      }
+      return propuesta
+    },
+    // U4-01: color de la etiqueta de la tarjeta "Continuar" según la unidad que propone
+    tonoContinuar() {
+      return { unidad2: 'verde', unidad3: 'ambar', unidad4: 'violeta' }[this.continuar.tipo] || 'azul'
+    },
+    // U4-01: progreso de la Unidad 4 (se abre al aprobar la Unidad 3)
+    unidad3Lista() {
+      return unidad3Aprobada(this.sesionesNube || this.userProgress || [])
+    },
+    nodosUnidad4() {
+      const { completadas } = progresoUnidad4(this.sesionesNube || this.userProgress || [])
+      return estadoDeNodos(unidad4.nodos, completadas)
+    },
+    pasosUnidad4() {
+      return contarPasos(this.nodosUnidad4)
+    },
+    // U3-01: progreso de la Unidad 3 (lecturas aprobadas con 75% o más)
+    unidad2Lista() {
+      return unidad2Aprobada(this.sesionesNube || this.userProgress || [])
+    },
+    caminoUnidad3() {
+      return estadoCaminoUnidad3(progresoUnidad3(this.sesionesNube || this.userProgress || []))
+    },
+    lecturasAprobadasU3() {
+      return this.caminoUnidad3.filter(n => n.estado === 'aprobada').length
     },
     progresoRutaUnidad2() {
       const sesiones = this.sesionesNube || this.userProgress || []
@@ -412,28 +455,72 @@ export default {
           fondoIcono: '#e3f3ea',
           colorTexto: '#1f6b40'
         },
+        // U3-01: antes la Unidad 3 era una tarjeta fija "Próximamente" (Aplicación y metacognición):
+        // {
+        //   id: 'u3',
+        //   antetitulo: 'Unidad 3',
+        //   nombre: 'Aplicación y metacognición',
+        //   resumen: 'Textos más largos, síntesis y análisis.',
+        //   paraQue: 'Esta unidad estará disponible más adelante.',
+        //   practicas: [],
+        //   proximamente: [
+        //     'Lectura de textos extensos y complejos',
+        //     'Síntesis y resumen de información',
+        //     'Análisis crítico y formación de opiniones',
+        //     'Estrategias de concentración y retención'
+        //   ],
+        //   valor: 0,
+        //   maximo: 100,
+        //   color: 'ambar',
+        //   textoAvance: 'Disponible más adelante',
+        //   boton: '',
+        //   bloqueada: true,
+        //   icono: ICONOS.u3,
+        //   fondoIcono: '#fff3cf',
+        //   colorTexto: '#8a5a00'
+        // }
         {
           id: 'u3',
           antetitulo: 'Unidad 3',
-          nombre: 'Aplicación y metacognición',
-          resumen: 'Textos más largos, síntesis y análisis.',
-          paraQue: 'Esta unidad estará disponible más adelante.',
-          practicas: [],
-          proximamente: [
-            'Lectura de textos extensos y complejos',
-            'Síntesis y resumen de información',
-            'Análisis crítico y formación de opiniones',
-            'Estrategias de concentración y retención'
-          ],
-          valor: 0,
-          maximo: 100,
+          nombre: unidad3.titulo,
+          resumen: '5 lecturas completas y un desafío final, sin pistas.',
+          paraQue: 'Pon a prueba lo que aprendiste en las unidades 1 y 2 con textos completos. Apruebas cada lectura con 75% y al final ves cada respuesta explicada.',
+          practicas: unidad3.nodos.map(n => n.titulo + ' · ' + n.tipoTexto),
+          proximamente: [],
+          valor: this.lecturasAprobadasU3,
+          maximo: unidad3.nodos.length,
           color: 'ambar',
-          textoAvance: 'Disponible más adelante',
-          boton: '',
-          bloqueada: true,
+          textoAvance: this.lecturasAprobadasU3
+            ? `${this.lecturasAprobadasU3} de ${unidad3.nodos.length} lecturas aprobadas`
+            : (this.unidad2Lista || this.esDocente ? 'Aún no empiezas' : 'Se abre al completar la Unidad 2'),
+          boton: this.lecturasAprobadasU3 ? 'Seguir la unidad' : 'Empezar la unidad',
+          bloqueada: !this.unidad2Lista && !this.esDocente,
+          etiquetaBloqueo: 'Completa la Unidad 2',
           icono: ICONOS.u3,
           fondoIcono: '#fff3cf',
           colorTexto: '#8a5a00'
+        },
+        // U4-01
+        {
+          id: 'u4',
+          antetitulo: 'Unidad 4',
+          nombre: unidad4.titulo,
+          resumen: 'Hechos y opiniones, argumentos y fuentes.',
+          paraQue: 'Aprende a leer con ojo crítico: distingue hechos de opiniones, encuentra argumentos débiles y decide en qué fuentes confiar. Termina con el desafío "El debate".',
+          practicas: unidad4.nodos.map(n => n.titulo),
+          proximamente: [],
+          valor: this.pasosUnidad4.hechos,
+          maximo: this.pasosUnidad4.total || 1,
+          color: 'violeta',
+          textoAvance: this.pasosUnidad4.hechos
+            ? `${this.pasosUnidad4.hechos} de ${this.pasosUnidad4.total} pasos`
+            : (this.unidad3Lista || this.esDocente ? 'Aún no empiezas' : 'Se abre al completar la Unidad 3'),
+          boton: this.pasosUnidad4.hechos ? 'Seguir la unidad' : 'Empezar la unidad',
+          bloqueada: !this.unidad3Lista && !this.esDocente,
+          etiquetaBloqueo: 'Completa la Unidad 3',
+          icono: ICONOS.u4,
+          fondoIcono: '#ece8fa',
+          colorTexto: '#5a45a8'
         }
       ]
     },
@@ -578,6 +665,8 @@ export default {
     entrarUnidad(id) {
       if (id === 'u1') this.entrarRuta()
       else if (id === 'u2') this.entrarRutaUnidad2()
+      else if (id === 'u3') this.entrarRutaUnidad3() // U3-01
+      else if (id === 'u4') this.entrarRutaUnidad4() // U4-01
     },
     abrirDetalle(id) {
       this.playSound('click')
@@ -626,6 +715,16 @@ export default {
     entrarRutaUnidad2() {
       this.playSound('click')
       this.$emit('abrir-ruta-unidad2')
+    },
+    // U3-01
+    entrarRutaUnidad3() {
+      this.playSound('click')
+      this.$emit('abrir-ruta-unidad3')
+    },
+    // U4-01
+    entrarRutaUnidad4() {
+      this.playSound('click')
+      this.$emit('abrir-ruta-unidad4')
     },
     /**
      * Inicia una unidad seleccionando inteligentemente un juego
@@ -1009,10 +1108,14 @@ export default {
   .unidades__lista { display: none; }
   .unidades__grilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
 }
-/* Escritorio: 3 columnas */
+/* Escritorio: U4-01: con 4 unidades, 2 columnas (2 × 2) y 4 en pantallas muy anchas.
+   Antes eran 3 columnas desde 1024 px: grid-template-columns: repeat(3, minmax(0, 1fr)); */
 @media (min-width: 1024px) {
   .inicio { padding: 1.5rem 2.5rem 2.5rem 1.5rem; }
-  .unidades__grilla { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .unidades__grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1536px) {
+  .unidades__grilla { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* Entrada: las tarjetas aparecen una vez por sesión (se apaga con las preferencias) */
