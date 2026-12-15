@@ -58,6 +58,37 @@ const TEXTOS = {
       textoCancelar: 'Seguir jugando'
     }
   },
+  // U3-01: lectura de la Unidad 3 (las respuestas se guardan solo al pulsar "Terminar lectura")
+  lectura: {
+    navegar: {
+      titulo: '¿Salir de la lectura?',
+      mensaje: 'Tus respuestas se guardan al terminar la lectura. Si sales ahora, las perderás.',
+      textoConfirmar: 'Salir',
+      textoCancelar: 'Seguir leyendo'
+    },
+    'cerrar-sesion': {
+      titulo: '¿Cerrar sesión?',
+      mensaje: 'Estás en medio de una lectura. Si cierras sesión ahora, perderás tus respuestas.',
+      textoConfirmar: 'Cerrar sesión',
+      textoCancelar: 'Seguir leyendo'
+    }
+  },
+  // UI-13: tarea de la Unidad 1. Cada respuesta se guarda al comprobarla, pero la tarea solo cuenta
+  // como completada al pulsar "Terminar"; si sale antes, queda sin terminar.
+  tarea: {
+    navegar: {
+      titulo: '¿Salir de la tarea?',
+      mensaje: 'Si sales ahora, la tarea quedará sin terminar y tendrás que empezarla de nuevo.',
+      textoConfirmar: 'Salir',
+      textoCancelar: 'Seguir en la tarea'
+    },
+    'cerrar-sesion': {
+      titulo: '¿Cerrar sesión?',
+      mensaje: 'Estás en medio de una tarea. Si cierras sesión ahora, quedará sin terminar.',
+      textoConfirmar: 'Cerrar sesión',
+      textoCancelar: 'Seguir en la tarea'
+    }
+  },
   actividad: {
     navegar: {
       titulo: '¿Terminar la actividad?',
