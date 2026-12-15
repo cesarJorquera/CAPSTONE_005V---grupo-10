@@ -178,6 +178,7 @@
             ref="chatEntrada"
             v-model="mensajeChat"
             :disabled="cargandoChat"
+            :maxlength="largoMaximoMensaje"
             type="text"
             autocomplete="off"
             placeholder="Escribe tu pregunta…"
@@ -408,7 +409,7 @@
 </template>
 
 <script>
-import { esAPIKeyValida, generarDiagnosticoPersonalizado, generarEjercicioAleatorio, chatConversacional } from '../utils/geminiClient'
+import { esAPIKeyValida, generarDiagnosticoPersonalizado, generarEjercicioAleatorio, chatConversacional, LARGO_MAXIMO_MENSAJE } from '../utils/geminiClient'
 import { testDiagnostico } from '../data/test_diagnostico'
 import LeoTarjeta from './base/LeoTarjeta.vue'
 import LeoBurbuja from './base/LeoBurbuja.vue'
@@ -447,6 +448,7 @@ export default {
     return {
       ICONOS,
       apiKeyValida: false,
+      largoMaximoMensaje: LARGO_MAXIMO_MENSAJE, // MEJ-05
       cargandoIA: false,
 
       // Chat
@@ -530,12 +532,10 @@ export default {
   methods: {
     verificarAPIKey() {
       this.apiKeyValida = esAPIKeyValida()
-      console.log('🔑 API Key válida:', this.apiKeyValida)
-      console.log('🔑 API Key value:', process.env.VUE_APP_GEMINI_API_KEY ? 'Configurada' : 'NO configurada')
-      // UI-07: antes esta instrucción se mostraba en pantalla a todos los alumnos.
-      // Ahora el alumno ve un aviso neutro y la instrucción queda aquí, para quien desarrolla.
+      // UI-07: el alumno ve un aviso neutro y la instrucción queda aquí, para quien desarrolla.
+      // MEJ-05: la clave de Gemini ya no va en .env.local; es un secreto de la Edge Function `leo-ia`.
       if (!this.apiKeyValida) {
-        console.info('[LeoIA] Para activar Leo IA, agrega VUE_APP_GEMINI_API_KEY en .env.local y reinicia el servidor. La clave se crea en Google AI Studio.')
+        console.info('[LeoIA] LeoIA necesita Supabase configurado y la Edge Function leo-ia con el secreto GEMINI_API_KEY (ver docs/proyecto.md).')
       }
     },
 
@@ -622,6 +622,10 @@ export default {
 
       const mensajeUsuario = this.mensajeChat
       this.mensajeChat = ''
+      // MEJ-05: contexto = mensajes anteriores, sin el actual ni los avisos de error
+      const anteriores = this.historialChat
+        .filter(msg => !msg.error)
+        .map(msg => ({ rol: msg.rol, mensaje: msg.texto }))
 
       this.historialChat.push({
         rol: 'usuario',
@@ -634,7 +638,7 @@ export default {
 
       try {
         console.log('💬 Enviando mensaje a Gemini...')
-        const respuesta = await chatConversacional(mensajeUsuario, this.historialChat.map(msg => ({ rol: msg.rol, mensaje: msg.texto })))
+        const respuesta = await chatConversacional(mensajeUsuario, anteriores)
 
         this.historialChat.push({
           rol: 'asistente',
@@ -645,8 +649,8 @@ export default {
         console.error('Error al enviar mensaje:', error)
         this.historialChat.push({
           rol: 'asistente',
-          // UI-07: mismo mensaje, sin emoji
-          texto: 'Lo siento, hubo un error al procesar tu mensaje. ¿Puedes intentarlo de nuevo?',
+          // MEJ-05: el mensaje viene de la Edge Function (por ejemplo, el cupo diario)
+          texto: error.message || 'Lo siento, hubo un error al procesar tu mensaje. ¿Puedes intentarlo de nuevo?',
           hora: this.obtenerHora(),
           error: true // UI-10: solo cambia cómo se ve (Leo apenado); no se envía a Gemini
 

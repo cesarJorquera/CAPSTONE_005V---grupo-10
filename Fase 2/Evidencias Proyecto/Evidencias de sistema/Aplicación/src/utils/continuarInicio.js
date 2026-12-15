@@ -9,6 +9,8 @@
  *  1. Una partida interrumpida en este dispositivo, de hace menos de 24 horas.
  *  2. El siguiente paso disponible de la ruta de la Unidad 1.
  *  3. Si la ruta está terminada, la Unidad 2.
+ *  4. (U3-01) Si además la Unidad 2 está aprobada, la siguiente lectura de la Unidad 3
+ *     (ver continuarUnidad3; la decide MiProgreso.vue).
  *  Sin nada empezado, el paso 2 se presenta como "Empieza tu ruta".
  */
 import { UNIDADES_CONFIG } from './gameManager'
@@ -122,5 +124,77 @@ export function elegirContinuar({ partida, unidad, nodos, ahora = Date.now() }) 
     mensajeLeo: '¡Terminaste la Unidad 1! Ahora vamos con textos completos.',
     boton: 'Jugar',
     destino: null // la Unidad 2 elige el juego (gameManager), lo resuelve la pantalla
+  }
+}
+
+/**
+ * U3-01: propuesta de la tarjeta "Continuar" cuando la Unidad 2 ya está aprobada.
+ * @param {Array} camino  nodos de la Unidad 3 con `estado` (ver progresoUnidades.estadoCaminoUnidad3)
+ * @returns {object} lo que muestra la tarjeta (mismo formato que elegirContinuar)
+ */
+export function continuarUnidad3(camino) {
+  const conContenido = camino.filter(n => n.estado !== 'pronto')
+  const hechos = conContenido.filter(n => n.estado === 'aprobada').length
+  const siguiente = camino.find(n => n.estado === 'disponible')
+  if (siguiente) {
+    const nueva = hechos === 0
+    return {
+      tipo: 'unidad3',
+      etiqueta: nueva ? 'Unidad 2 completada' : 'Tu siguiente lectura',
+      titulo: nueva ? 'Ponte a prueba con Lecturas completas' : siguiente.titulo,
+      unidad: 'Unidad 3 · Lecturas completas',
+      detalle: siguiente.tipoTexto,
+      mensajeLeo: nueva
+        ? '¡Terminaste la Unidad 2! Ahora lee textos completos, sin pistas.'
+        : 'Sigamos con la siguiente lectura. Tú puedes.',
+      boton: nueva ? 'Empezar' : 'Continuar',
+      destino: { name: 'lectura-unidad3', params: { nodoId: siguiente.id } }
+    }
+  }
+  return {
+    tipo: 'unidad3',
+    etiqueta: 'Unidad 3 completada',
+    titulo: 'Repasa tus lecturas',
+    unidad: 'Unidad 3 · Lecturas completas',
+    mensajeLeo: '¡Aprobaste todas las lecturas! Puedes repetirlas con otros textos.',
+    boton: 'Ver la unidad',
+    destino: { name: 'ruta-unidad3' }
+  }
+}
+
+/**
+ * U4-01: propuesta de la tarjeta "Continuar" cuando la Unidad 3 ya está aprobada.
+ * @param {Array} nodos  nodos de la Unidad 4 con `estado` (ver progresoRuta.estadoDeNodos)
+ * @returns {object} lo que muestra la tarjeta (mismo formato que elegirContinuar)
+ */
+export function continuarUnidad4(nodos) {
+  const { hechos, total } = contarPasos(nodos)
+  // El opcional ("Titulares que engañan") no se propone aquí: sigue a mano en el camino
+  const siguiente = nodos.find(n => n.estado === 'disponible' && n.tipo !== 'opcional')
+  if (siguiente) {
+    const nueva = hechos === 0
+    return {
+      tipo: 'unidad4',
+      etiqueta: nueva ? 'Unidad 3 completada' : 'Tu siguiente paso',
+      titulo: nueva ? 'Aprende a leer con ojo crítico' : siguiente.titulo,
+      unidad: 'Unidad 4 · Ojo crítico',
+      detalle: `${hechos} de ${total} pasos`,
+      mensajeLeo: nueva
+        ? '¡Aprobaste la Unidad 3! Ahora vamos a leer con ojo crítico.'
+        : 'Sigamos con tu siguiente paso. Tú puedes.',
+      boton: nueva ? 'Empezar' : 'Continuar',
+      destino: siguiente.lectura
+        ? { name: 'desafio-unidad4' }
+        : { name: 'ruta-unidad4', query: { tarea: siguiente.tareaId } }
+    }
+  }
+  return {
+    tipo: 'unidad4',
+    etiqueta: 'Unidad 4 completada',
+    titulo: 'Repasa Ojo crítico',
+    unidad: 'Unidad 4 · Ojo crítico',
+    mensajeLeo: '¡Terminaste la Unidad 4! Puedes repetir los pasos y el desafío con otros temas.',
+    boton: 'Ver la unidad',
+    destino: { name: 'ruta-unidad4' }
   }
 }

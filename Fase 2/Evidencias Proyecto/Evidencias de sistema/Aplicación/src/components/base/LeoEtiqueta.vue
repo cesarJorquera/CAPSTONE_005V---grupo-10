@@ -8,11 +8,11 @@
 export default {
   name: 'LeoEtiqueta',
   props: {
-    /** azul | verde | ambar | gris */
+    /** azul | verde | ambar | gris | violeta (U4-01) */
     tono: {
       type: String,
       default: 'azul',
-      validator: v => ['azul', 'verde', 'ambar', 'gris'].includes(v)
+      validator: v => ['azul', 'verde', 'ambar', 'gris', 'violeta'].includes(v)
     }
   }
 }
@@ -35,4 +35,6 @@ export default {
 .leo-etiqueta--verde { background: #e3f3ea; color: #1f6b40; }
 .leo-etiqueta--ambar { background: #fff3cf; color: #8a5a00; }
 .leo-etiqueta--gris { background: #eef2f7; color: #3a4960; }
+/* U4-01: violeta de la Unidad 4 (contraste 7,4:1) */
+.leo-etiqueta--violeta { background: #ece8fa; color: #5a45a8; }
 </style>

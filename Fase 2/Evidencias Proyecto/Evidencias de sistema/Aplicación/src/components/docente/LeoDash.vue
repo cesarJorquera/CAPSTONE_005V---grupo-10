@@ -61,6 +61,8 @@
               <option value="todas">Todas</option>
               <option value="1">Unidad 1</option>
               <option value="2">Unidad 2</option>
+              <option value="3">Unidad 3</option>
+              <option value="4">Unidad 4</option>
             </select>
           </label>
           <label class="col-span-2 text-sm font-bold text-leo-texto sm:col-span-1">
@@ -138,26 +140,28 @@
           </div>
           <span class="rounded-full bg-sky-50 px-3 py-1.5 text-sm font-bold text-sky-900">{{ periodo }} días</span>
         </div>
+        <!-- U3-01: tres unidades; en pantallas grandes van en tres columnas.
+             U4-01: cuatro unidades, en 2 × 2 (antes: md:grid-cols-2 xl:grid-cols-3) -->
         <div class="grid gap-4 md:grid-cols-2">
           <article
             v-for="unidad in resumenesUnidades"
             :key="unidad.id"
             class="leo-dash__unidad rounded-2xl border p-4 sm:p-5"
-            :class="unidad.id === 1 ? 'leo-dash__unidad--azul' : 'leo-dash__unidad--verde'"
+            :class="'leo-dash__unidad--' + colorUnidad(unidad.id)"
           >
             <div class="flex items-start justify-between gap-3">
               <div>
-                <p class="text-sm font-extrabold uppercase tracking-wide" :class="unidad.id === 1 ? 'text-blue-800' : 'text-teal-800'">Unidad {{ unidad.id }}</p>
+                <p class="text-sm font-extrabold uppercase tracking-wide" :class="'leo-dash__texto--' + colorUnidad(unidad.id)">Unidad {{ unidad.id }}</p>
                 <h4 class="mt-1 text-lg font-black text-leo-tinta">{{ unidad.titulo }}</h4>
               </div>
-              <strong class="text-3xl font-black tabular-nums" :class="unidad.id === 1 ? 'text-blue-800' : 'text-teal-800'">
+              <strong class="text-3xl font-black tabular-nums" :class="'leo-dash__texto--' + colorUnidad(unidad.id)">
                 {{ unidad.precision === null ? '—' : `${unidad.precision}%` }}
               </strong>
             </div>
             <div class="mt-4 h-3 overflow-hidden rounded-full bg-white/80" role="progressbar" :aria-valuenow="unidad.precision || 0" aria-valuemin="0" aria-valuemax="100" :aria-label="`Unidad ${unidad.id}: ${unidad.precision === null ? 'sin respuestas' : unidad.precision + '% de precisión inicial'}`">
               <div
                 class="leo-dash__barra h-full rounded-full transition-all duration-700"
-                :class="unidad.id === 1 ? 'leo-dash__barra--azul' : 'leo-dash__barra--verde'"
+                :class="'leo-dash__barra--' + colorUnidad(unidad.id)"
                 :style="{ width: `${unidad.precision || 0}%` }"
               ></div>
             </div>
@@ -210,7 +214,8 @@
         <div v-if="habilidades.length" class="space-y-4">
           <div v-for="habilidad in habilidades" :key="habilidad.clave" class="leo-dash__skill">
             <div class="mb-1.5 flex items-center justify-between gap-3 text-base">
-              <span class="font-bold text-leo-tinta">{{ habilidad.nombre }}</span>
+              <!-- U3-01: la Unidad 3 reutiliza códigos de la Unidad 2; con "Todas" se indica la unidad -->
+              <span class="font-bold text-leo-tinta">{{ habilidad.nombre }}<span v-if="unidadFiltro === 'todas'" class="font-semibold text-leo-suave"> · U{{ habilidad.unitId }}</span></span>
               <span class="font-extrabold text-leo-azul-osc">{{ habilidad.precisionInicial === null ? '—' : `${habilidad.precisionInicial}%` }}</span>
             </div>
             <div v-if="habilidad.precisionInicial !== null" class="leo-dash__skill-track" role="progressbar" :aria-valuenow="habilidad.precisionInicial" aria-valuemin="0" aria-valuemax="100" :aria-label="habilidad.nombre + ': ' + habilidad.precisionInicial + '% de precisión inicial'">
@@ -255,17 +260,29 @@
                   <dt class="text-sm font-bold text-leo-suave">Ruta U2</dt>
                   <dd class="mt-0.5 text-base font-semibold text-leo-texto">{{ progresoRuta(alumno, 2) }}</dd>
                 </div>
+                <div>
+                  <dt class="text-sm font-bold text-leo-suave">Lecturas U3</dt>
+                  <dd class="mt-0.5 text-base font-semibold text-leo-texto">{{ progresoRuta(alumno, 3) }}</dd>
+                </div>
+                <!-- U4-01 -->
+                <div>
+                  <dt class="text-sm font-bold text-leo-suave">Ojo crítico U4</dt>
+                  <dd class="mt-0.5 text-base font-semibold text-leo-texto">{{ progresoRuta(alumno, 4) }}</dd>
+                </div>
               </dl>
             </article>
           </div>
           <div class="hidden overflow-x-auto lg:block">
-            <table class="w-full min-w-[900px] text-left text-base">
+            <!-- U4-01: una columna más (antes min-w-[1000px]) -->
+            <table class="w-full min-w-[1100px] text-left text-base">
               <thead class="border-b border-leo-linea text-sm uppercase text-leo-suave">
                 <tr>
                   <th scope="col" class="px-3 py-3">Jugador</th>
                   <th scope="col" class="px-3 py-3">Actividad</th>
                   <th scope="col" class="px-3 py-3">Ruta U1</th>
                   <th scope="col" class="px-3 py-3">Ruta U2</th>
+                  <th scope="col" class="px-3 py-3">Lecturas U3</th>
+                  <th scope="col" class="px-3 py-3">Ojo crítico U4</th>
                   <th scope="col" class="px-3 py-3">Racha actual</th>
                   <th scope="col" class="px-3 py-3">Récord</th>
                   <th scope="col" class="px-3 py-3">Días activos total</th>
@@ -280,6 +297,8 @@
                   <td class="px-3 py-3 text-leo-texto">{{ resumenActividadPeriodo(alumno) }}</td>
                   <td class="px-3 py-3 text-leo-texto">{{ progresoRuta(alumno, 1) }}</td>
                   <td class="px-3 py-3 text-leo-texto">{{ progresoRuta(alumno, 2) }}</td>
+                  <td class="px-3 py-3 text-leo-texto">{{ progresoRuta(alumno, 3) }}</td>
+                  <td class="px-3 py-3 text-leo-texto">{{ progresoRuta(alumno, 4) }}</td>
                   <td class="px-3 py-3 font-bold text-leo-texto">{{ alumno.currentStreakDays }} días</td>
                   <td class="px-3 py-3 font-semibold text-leo-texto">{{ alumno.bestStreakDays }} días</td>
                   <td class="px-3 py-3 text-leo-texto">{{ alumno.activeDays }}</td>
@@ -355,6 +374,8 @@
 <script>
 import unidad1 from '@/data/ruta/unidad1'
 import unidad2 from '@/data/ruta/unidad2'
+import unidad3 from '@/data/ruta/unidad3' // U3-01
+import unidad4 from '@/data/ruta/unidad4' // U4-01
 import { cargarDatosDashboardDocente, escucharCambiosDashboardDocente } from '@/utils/docenteDashboard'
 
 const ETIQUETAS_HABILIDAD = {
@@ -365,6 +386,17 @@ const ETIQUETAS_HABILIDAD = {
   'reading.identificar_proposito_intencion': 'Propósito e intención',
   'reading.comparar_fuentes': 'Comparar fuentes',
   'reading.reconocer_tono': 'Tono',
+  // U3-01: habilidades nuevas de la Unidad 3
+  'reading.ordenar_secuencia': 'Secuencia',
+  'reading.vocabulario_contexto': 'Vocabulario en contexto',
+  'reading.integrar_informacion': 'Integrar información',
+  'text.instructivo': 'Tipo de texto: instructivo',
+  // U4-01: habilidades de la Unidad 4 (Ojo crítico)
+  'reading.hecho_opinion': 'Hecho u opinión',
+  'reading.tesis_argumentos': 'Tesis y argumentos',
+  'reading.evaluar_argumentos': 'Evaluar argumentos',
+  'reading.confiabilidad_fuente': 'Confiabilidad de fuentes',
+  'reading.titulares': 'Titulares',
   'language.noun': 'Sustantivos',
   'language.verb': 'Verbos',
   'language.adjective': 'Adjetivos',
@@ -437,7 +469,8 @@ export default {
       )
     },
     resumenesUnidades() {
-      return [1, 2].map(id => {
+      // U3-01: antes era [1, 2]. U4-01: se suma la Unidad 4 (antes [1, 2, 3])
+      return [1, 2, 3, 4].map(id => {
         const alumnos = this.estudiantesFiltrados
         const habilidades = alumnos.flatMap(alumno =>
           (alumno.periodSkills || []).filter(habilidad => Number(habilidad.unitId) === id)
@@ -453,7 +486,8 @@ export default {
         const sesionesEnCurso = sesiones.reduce((total, sesion) => total + Number(sesion.inProgress || 0), 0)
         return {
           id,
-          titulo: id === 1 ? 'Lenguaje' : 'Comprensión lectora',
+          // U3-01: antes era `id === 1 ? 'Lenguaje' : 'Comprensión lectora'`
+          titulo: { 1: 'Lenguaje', 2: 'Comprensión lectora', 3: 'Lecturas completas', 4: 'Ojo crítico' }[id],
           respuestas: primeras,
           correctas,
           precision: primeras ? Math.round((correctas / primeras) * 100) : null,
@@ -653,8 +687,27 @@ export default {
         .filter(Boolean)
         .join(' · ')
     },
+    // U3-01: color de cada unidad (U1 azul, U2 verde, U3 ámbar)
+    colorUnidad(id) {
+      return { 1: 'azul', 2: 'verde', 3: 'ambar', 4: 'violeta' }[id] || 'azul' // U4-01: violeta
+    },
     nombreActividad(respuesta) {
       const itemId = String(respuesta.itemId || '')
+      // U3-01: las preguntas de la Unidad 3 empiezan con el id de su lectura (u3-noticia-a-q01)
+      if (Number(respuesta.unitId) === 3) {
+        const nodo = unidad3.nodos.find(n => itemId.startsWith(n.id + '-'))
+        return nodo ? nodo.titulo : 'Lectura completa'
+      }
+      // U4-01: en la Unidad 4 los ids empiezan con el de su paso (u4-tesis-p3, u4-debate-a-q01);
+      // en las prácticas, con un prefijo propio (u4-p1-..., u4-p2-..., u4-t01)
+      if (Number(respuesta.unitId) === 4) {
+        const nodo = unidad4.nodos.find(n => itemId.startsWith(n.tareaId + '-'))
+        if (nodo) return nodo.titulo
+        if (itemId.startsWith('u4-p1-')) return 'Separa y ordena'
+        if (itemId.startsWith('u4-p2-')) return 'Detecta la persuasión'
+        if (/^u4-t\d/.test(itemId)) return 'Titulares que engañan'
+        return 'Ojo crítico'
+      }
       if (Number(respuesta.unitId) === 2) {
         const tareaId = itemId.replace(/-pregunta$/, '')
         return unidad2.tareas[tareaId]?.titulo || 'Actividad de comprensión'
@@ -674,6 +727,16 @@ export default {
     },
     progresoRuta(alumno, numeroUnidad) {
       const ids = actividadesUnicas(numeroUnidad === 1 ? alumno.completedActivities : alumno.passedActivities)
+      // U3-01: lecturas aprobadas (75% o más; la regla está en la migración 007)
+      if (numeroUnidad === 3) {
+        const hechas = unidad3.nodos.filter(nodo => ids.has(unidad3.gameId + ':' + nodo.id)).length
+        return `${hechas} de ${unidad3.nodos.length} lecturas`
+      }
+      // U4-01: pasos de la Unidad 4 con 75% o más (la regla está en la migración 007)
+      if (numeroUnidad === 4) {
+        const hechos = unidad4.nodos.filter(nodo => ids.has(unidad4.gameId + ':' + nodo.tareaId)).length
+        return `${hechos} de ${unidad4.nodos.length} pasos`
+      }
       if (numeroUnidad === 1) {
         const hechos = unidad1.nodos.filter(nodo => ids.has(unidad1.gameId + ':' + nodo.tareaId)).length
         return `${hechos} de ${unidad1.nodos.length} pasos`
@@ -1085,6 +1148,28 @@ export default {
 .leo-dash__barra--verde {
   background: linear-gradient(90deg, #0f766e, #2dd4bf);
 }
+
+/* U3-01: Unidad 3 en ámbar (colores planos, como los reworks) y textos de cada unidad
+   (antes eran las clases text-blue-800 y text-teal-800 directamente en el template) */
+.leo-dash__unidad--ambar {
+  border-color: #f3d98a;
+  background: #fffaf0;
+}
+.leo-dash__barra--ambar {
+  background: #b07a00;
+}
+.leo-dash__texto--azul { color: #1e40af; }
+.leo-dash__texto--verde { color: #115e59; }
+.leo-dash__texto--ambar { color: #8a5a00; }
+/* U4-01: Unidad 4 en violeta */
+.leo-dash__unidad--violeta {
+  border-color: #d3cbf2;
+  background: #f7f5fd;
+}
+.leo-dash__barra--violeta {
+  background: #6b55c0;
+}
+.leo-dash__texto--violeta { color: #5a45a8; }
 
 @keyframes leo-dash-mascota-flota {
   0%, 100% { transform: translateY(0) rotate(-2deg); }

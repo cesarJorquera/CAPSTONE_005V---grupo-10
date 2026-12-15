@@ -1,0 +1,7 @@
+# Cabeceras de seguridad para Netlify (se copian a dist en cada build, también al publicar
+# arrastrando la carpeta). netlify.toml repite lo mismo para los despliegues desde Git.
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

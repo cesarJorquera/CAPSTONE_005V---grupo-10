@@ -1,0 +1,28 @@
+{
+ "dailyActivity": [
+  {
+   "day": "2026-12-14",
+   "unitId": 1,
+   "playerId": 2,
+   "responses": 6
+  },
+  {
+   "day": "2026-12-14",
+   "unitId": 2,
+   "playerId": 2,
+   "responses": 1
+  },
+  {
+   "day": "2026-12-14",
+   "unitId": 3,
+   "playerId": 2,
+   "responses": 6
+  },
+  {
+   "day": "2026-12-14",
+   "unitId": 3,
+   "playerId": 3,
+   "responses": 6
+  }
+ ]
+}

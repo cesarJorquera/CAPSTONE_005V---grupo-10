@@ -225,6 +225,8 @@ import unidad1 from '../data/ruta/unidad1'
 import { estadoSesion } from '../router/estadoSesion'
 import { animacionesActivas } from '../utils/preferencias'
 import unidad2 from '../data/ruta/unidad2'
+import unidad3 from '../data/ruta/unidad3' // U3-01
+import unidad4 from '../data/ruta/unidad4' // U4-01
 
 // UI-06: íconos de trazo (24x24) para niveles, cifras y logros. Reemplazan a los emojis.
 const ICONOS = {
@@ -306,7 +308,10 @@ export default {
     totalActividades() {
       const juegos = new Set()
       Object.values(UNIDADES_CONFIG).forEach(u => (u.juegos || []).forEach(j => juegos.add(`${j.gameId}-${j.textId}`)))
-      return juegos.size + unidad1.nodos.length + Object.keys(unidad2.tareas).length
+      // U3-01: antes era `juegos.size + unidad1.nodos.length + Object.keys(unidad2.tareas).length`;
+      // se suman las lecturas de la Unidad 3 (cada nodo cuenta una vez, como los pasos de la ruta)
+      // U4-01: se suman los 8 pasos de la Unidad 4. Antes terminaba en `+ unidad3.nodos.length`
+      return juegos.size + unidad1.nodos.length + Object.keys(unidad2.tareas).length + unidad3.nodos.length + unidad4.nodos.length
     },
     porcentajeCurso() {
       if (!this.totalActividades) return 0

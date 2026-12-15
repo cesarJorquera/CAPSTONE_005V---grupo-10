@@ -1,73 +1,58 @@
 /**
  * ============================================
- * GEMINI AI CLIENT
+ * CLIENTE DE LEOIA
  * ============================================
- * Cliente para interactuar con Google Gemini AI
+ * MEJ-05: LeoIA ya no llama a Gemini desde el navegador. Llama a la Edge Function
+ * `leo-ia` de Supabase (supabase/functions/leo-ia), que:
+ *  - guarda la clave de Gemini como secreto del servidor,
+ *  - responde solo a usuarios con sesión iniciada,
+ *  - aplica un cupo diario por estudiante (migración 009),
+ *  - envía las reglas de Leo como systemInstruction, separadas del texto del estudiante.
+ * Antes se usaba VUE_APP_GEMINI_API_KEY, que quedaba visible en el JavaScript.
  */
 
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { supabase, supabaseConfigurado } from './supabaseClient'
 
-// Inicializar cliente con API key
-const API_KEY = process.env.VUE_APP_GEMINI_API_KEY || '';
-const genAI = new GoogleGenerativeAI(API_KEY);
-
-// Usar gemini-2.5-flash (el modelo que tienes habilitado)
-const model = genAI.getGenerativeModel({ 
-  model: "gemini-2.5-flash",
-  generationConfig: {
-    temperature: 0.7,
-    topK: 40,
-    topP: 0.95,
-    maxOutputTokens: 2048,
-  }
-});
+/** Largo máximo de un mensaje del chat (la Edge Function acepta hasta 6.000 caracteres en total) */
+export const LARGO_MAXIMO_MENSAJE = 500
+/** Mensajes anteriores que se envían como contexto del chat */
+const MENSAJES_DE_CONTEXTO = 6
 
 /**
- * Consultar a Gemini con un prompt
- * @param {string} prompt - Prompt a enviar
+ * Consultar a LeoIA (Gemini, a través de la Edge Function `leo-ia`)
+ * @param {string} prompt - Texto a enviar
+ * @param {'chat'|'diagnostico'|'ejercicio'} tipo - Qué se le pide a LeoIA
  * @returns {Promise<string>} - Respuesta de la IA
  */
-export async function consultarIA(prompt) {
-  // Validar API Key primero
-  if (!API_KEY || API_KEY === 'tu-api-key-aqui') {
-    throw new Error('🔑 API Key no configurada. Agrega VUE_APP_GEMINI_API_KEY en .env.local y reinicia el servidor.');
+export async function consultarIA(prompt, tipo = 'chat') {
+  if (!supabaseConfigurado) {
+    throw new Error('LeoIA no está disponible: falta configurar Supabase.')
   }
-  
-  try {
-    console.log('🤖 Consultando Gemini...');
-    const result = await model.generateContent(prompt);
-    const response = result.response;
-    const texto = response.text();
-    console.log('✅ Respuesta de Gemini recibida:', texto.substring(0, 100) + '...');
-    
-    // Validar que la respuesta no esté vacía
-    if (!texto || texto.trim().length === 0) {
-      throw new Error('La IA devolvió una respuesta vacía. Intenta de nuevo.');
+
+  const { data, error } = await supabase.functions.invoke('leo-ia', {
+    body: { tipo, prompt }
+  })
+
+  if (error) {
+    // La Edge Function responde {"error": "..."} con un mensaje para el estudiante
+    let mensaje = 'LeoIA no pudo responder. Intenta de nuevo en un momento.'
+    try {
+      const cuerpo = error.context && typeof error.context.json === 'function'
+        ? await error.context.json()
+        : null
+      if (cuerpo && cuerpo.error) mensaje = cuerpo.error
+    } catch (e) {
+      // La respuesta no traía JSON: se usa el mensaje general
     }
-    
-    return texto;
-  } catch (error) {
-    console.error('❌ Error al consultar Gemini:', error);
-    
-    // Manejo de errores específicos
-    if (error.message?.includes('API') || error.message?.includes('key') || error.status === 400) {
-      throw new Error('🔑 Error de API Key. Verifica que sea válida en Google AI Studio.');
-    }
-    
-    if (error.message?.includes('quota') || error.status === 429) {
-      throw new Error('⚠️ Límite de solicitudes alcanzado. Espera 1 minuto e intenta de nuevo.');
-    }
-    
-    if (error.status === 404) {
-      throw new Error('❌ Modelo no encontrado. Verifica el nombre del modelo en Google AI Studio.');
-    }
-    
-    if (error.message?.includes('RESOURCE_EXHAUSTED') || error.message?.includes('rate limit')) {
-      throw new Error('⚠️ Has alcanzado el límite de tokens por minuto. Espera 60 segundos.');
-    }
-    
-    throw error;
+    console.error('LeoIA:', error)
+    throw new Error(mensaje)
   }
+
+  const texto = data && typeof data.texto === 'string' ? data.texto.trim() : ''
+  if (!texto) {
+    throw new Error('LeoIA devolvió una respuesta vacía. Intenta de nuevo.')
+  }
+  return texto
 }
 
 /**
@@ -127,7 +112,7 @@ export async function generarDiagnosticoPersonalizado(resultados) {
     `- ${h.nombre}: ${h.correcta ? 'CORRECTA ✓' : 'INCORRECTA ✗'}`
   ).join('\n');
   
-  const prompt = `Eres un experto en comprension lectora. Analiza estos resultados de un test diagnostico de un estudiante adolescente:
+  const prompt = `Eres un experto en comprension lectora. Analiza estos resultados de un test diagnostico de un estudiante de educacion superior:
 
 RESULTADOS:
 - Preguntas correctas: ${correctas}/5
@@ -153,7 +138,7 @@ Criterios de nivel:
 Responde solo con el JSON, sin texto extra.`;
   
   try {
-    const respuesta = await consultarIA(prompt);
+    const respuesta = await consultarIA(prompt, 'diagnostico');
     return limpiarJSON(respuesta);
   } catch (error) {
     console.error('❌ Error al generar diagnóstico:', error);
@@ -192,7 +177,7 @@ Formato:
 Responde solo con el JSON, sin texto extra.`;
   
   try {
-    const respuesta = await consultarIA(prompt);
+    const respuesta = await consultarIA(prompt, 'ejercicio');
     return limpiarJSON(respuesta);
   } catch (error) {
     console.error('❌ Error al generar ejercicio aleatorio:', error);
@@ -207,39 +192,25 @@ Responde solo con el JSON, sin texto extra.`;
  * @returns {Promise<string>} - Respuesta de la IA
  */
 export async function chatConversacional(mensajeUsuario, historial = []) {
-  try {
-    // Construir contexto con historial
-    let contexto = `Eres Leo, un asistente virtual amigable de comprensión lectora para adolescentes.
-  
-  Características:
-  - Tono: amigable, motivador, cercano
-  - Usa emojis ocasionalmente
-  - Respuestas cortas (máximo 100 palabras)
-  - Si preguntan sobre comprensión lectora, da consejos prácticos
-  - Si es fuera de tema, redirige amablemente al aprendizaje
-  - IMPORTANTE: Responde SOLO con texto plano, sin formato markdown ni asteriscos
-  
-  Historial de conversación:
-  ${historial.map(h => `${h.rol}: ${h.mensaje}`).join('\n')}
-  
-  Usuario: ${mensajeUsuario}
-  
-  Leo:`;
-    
-    const respuesta = await consultarIA(contexto);
-    // Limpiar cualquier formato markdown que pueda venir
-    return respuesta.replace(/\*\*/g, '').replace(/\*/g, '').trim();
-  } catch (error) {
-    console.error('[chatConversacional] Error:', error);
-    throw new Error('Lo siento, hubo un error al procesar tu mensaje. ¿Puedes intentarlo de nuevo?');
-  }
+  // MEJ-05: las reglas de Leo viven en la Edge Function (systemInstruction).
+  // Aquí solo va el contexto reciente y el mensaje, con largo limitado.
+  const mensaje = String(mensajeUsuario || '').trim().slice(0, LARGO_MAXIMO_MENSAJE)
+  const contexto = historial
+    .slice(-MENSAJES_DE_CONTEXTO)
+    .map(h => `${h.rol === 'usuario' ? 'Estudiante' : 'Leo'}: ${String(h.mensaje || '').slice(0, LARGO_MAXIMO_MENSAJE)}`)
+    .join('\n')
+  const prompt = (contexto ? `Conversación reciente:\n${contexto}\n\n` : '') + `Mensaje del estudiante:\n${mensaje}`
+
+  const respuesta = await consultarIA(prompt, 'chat')
+  // Limpiar cualquier formato markdown que pueda venir
+  return respuesta.replace(/\*\*/g, '').replace(/\*/g, '').trim()
 }
 
 /**
- * Verificar si la API key está configurada
+ * ¿LeoIA está disponible? Desde MEJ-05 depende de Supabase (la clave de Gemini
+ * está en el servidor). El nombre se mantiene para no cambiar AsistenteIA.vue.
  * @returns {boolean}
  */
 export function esAPIKeyValida() {
-  const apiKey = process.env.VUE_APP_GEMINI_API_KEY;
-  return apiKey && apiKey !== 'tu-api-key-aqui' && apiKey.length > 20;
+  return supabaseConfigurado
 }
