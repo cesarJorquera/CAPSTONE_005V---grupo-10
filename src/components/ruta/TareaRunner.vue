@@ -166,7 +166,7 @@
          dentro de la pantalla (antes era una franja fija abajo que en celular quedaba tapada por el menú).
          Los minijuegos no cambian: se pintan con el azul de la app desde los estilos de .tarea-u1
          (igual que hace la Unidad 2 con .ruta-actividad--verde), así la Unidad 2 no se ve afectada. -->
-    <div v-else class="tarea-u1" :class="'tarea-u1--' + paso.tipo" data-test="tarea-u1">
+    <div v-else class="tarea-u1" :class="['tarea-u1--' + paso.tipo, 'tarea-u1--color-' + colorUnidad]" data-test="tarea-u1">
       <header class="tarea-u1__cabecera">
         <LeoBoton
           variante="secundario"
@@ -184,7 +184,7 @@
           class="tarea-u1__barra"
           :valor="progreso"
           :maximo="100"
-          color="azul"
+          :color="colorUnidad"
           :etiqueta="'Avance de la tarea: ' + progreso + '%'"
         />
       </header>
@@ -216,7 +216,7 @@
       <!-- Explicación o ejercicio -->
       <section v-else class="tarea-u1__tarjeta">
         <div v-if="paso.tipo === 'explica' || paso.recordemos" class="tarea-u1__etiquetas">
-          <LeoEtiqueta v-if="paso.tipo === 'explica'" tono="azul">Aprende</LeoEtiqueta>
+          <LeoEtiqueta v-if="paso.tipo === 'explica'" :tono="colorUnidad">Aprende</LeoEtiqueta>
           <LeoEtiqueta v-if="paso.recordemos" tono="ambar">Recordemos</LeoEtiqueta>
         </div>
         <div class="tarea-u1__cuerpo" :class="{ 'tarea-u1__cuerpo--explica': paso.tipo === 'explica' }">
@@ -268,7 +268,9 @@
         </div>
         <p v-if="mostrarPista" class="tarea-u1__aviso-texto">{{ paso.ejercicio.pista }}</p>
         <p v-if="mostrarSolucion" class="tarea-u1__aviso-texto">La respuesta era: <strong>{{ solucion }}</strong></p>
-        <p v-if="paso.ejercicio.explicacion" class="tarea-u1__aviso-explicacion">{{ paso.ejercicio.explicacion }}</p>
+        <!-- U4-01: la explicación revela la respuesta; con reintento disponible se muestra solo la pista.
+             Antes: v-if="paso.ejercicio.explicacion" (la Unidad 1 no trae explicaciones, así que no cambia) -->
+        <p v-if="paso.ejercicio.explicacion && !puedeReintentar" class="tarea-u1__aviso-explicacion">{{ paso.ejercicio.explicacion }}</p>
         <p v-if="ultimo.correcta && ultimo.ortografia" class="tarea-u1__aviso-texto">Ojo con la tilde: se escribe <strong>{{ solucion }}</strong>.</p>
         <template v-if="puedeVerTexto">
           <button type="button" class="tarea-u1__ver-texto" :aria-expanded="verTexto ? 'true' : 'false'" @click="verTexto = !verTexto">
@@ -374,6 +376,7 @@ import MjElegir from './minijuegos/MjElegir.vue'
 import MjVf from './minijuegos/MjVf.vue'
 import MjEscribir from './minijuegos/MjEscribir.vue'
 import MjClasificar from './minijuegos/MjClasificar.vue'
+import MjSemaforo from './minijuegos/MjSemaforo.vue' // U4-01
 // UI-13: la tarea de la Unidad 1 ya no usa LeoMascota (ahora LeoPersonaje). Se deja comentado:
 // import LeoMascota from './LeoMascota.vue'
 import LeoPersonaje from '../base/LeoPersonaje.vue'
@@ -381,6 +384,7 @@ import LeoBoton from '../base/LeoBoton.vue'
 import LeoEtiqueta from '../base/LeoEtiqueta.vue'
 import LeoBarraProgreso from '../base/LeoBarraProgreso.vue'
 import { registrarSalida, liberarSalida, confirmarSiHayAvance } from '../../utils/confirmarSalida'
+import { NIVELES_FUENTE } from '../../data/ruta/unidad4/codigos' // U4-01
 
 // Tipo de paso → componente.
 // Agregar un minijuego = importarlo, registrarlo en components y sumar una línea aquí.
@@ -390,22 +394,26 @@ const MINIJUEGOS = {
   elegir: 'MjElegir',
   vf: 'MjVf',
   escribir: 'MjEscribir',
-  clasificar: 'MjClasificar'
+  clasificar: 'MjClasificar',
+  semaforo: 'MjSemaforo' // U4-01: Semáforo de fuentes (Unidad 4)
 }
 
 // Pasos que cuentan como pregunta (se guardan y suman al puntaje).
-const TIPOS_EVALUABLES = ['tocar', 'elegir', 'vf', 'escribir', 'clasificar']
+// U4-01: se suma 'semaforo' (la Unidad 2 no lo usa, así que su conteo no cambia)
+const TIPOS_EVALUABLES = ['tocar', 'elegir', 'vf', 'escribir', 'clasificar', 'semaforo']
 
 export default {
   name: 'TareaRunner',
-  components: { LeoPersonaje, LeoBoton, LeoEtiqueta, LeoBarraProgreso, RutaOracion, MjExplica, MjTocar, MjElegir, MjVf, MjEscribir, MjClasificar },
+  components: { LeoPersonaje, LeoBoton, LeoEtiqueta, LeoBarraProgreso, RutaOracion, MjExplica, MjTocar, MjElegir, MjVf, MjEscribir, MjClasificar, MjSemaforo },
   props: {
     tarea: { type: Object, required: true },
     // id de la ruta en la tabla games. Si es null, se juega sin guardar.
     gameId: { type: [String, Number], default: null },
     tema: { type: String, default: 'indigo' },
     tituloHabilidad: { type: String, default: '' },
-    numeroReto: { type: Number, default: 1 }
+    numeroReto: { type: Number, default: 1 },
+    // U4-01: color de la unidad en la cabecera y las etiquetas de la tarea ('azul' = Unidad 1, 'violeta' = Unidad 4)
+    colorUnidad: { type: String, default: 'azul' }
   },
   emits: ['terminar', 'salir'],
   data() {
@@ -493,6 +501,11 @@ export default {
         return e.fichas
           .map(f => f.texto + ': ' + e.cajas.find(c => c.id === f.caja).titulo)
           .join(' · ')
+      }
+      // U4-01: nivel de confianza y razón
+      if (this.paso.tipo === 'semaforo') {
+        const nivel = NIVELES_FUENTE.find(n => n.id === e.nivel)
+        return (nivel ? nivel.titulo : e.nivel) + '. ' + e.razones[e.correcta]
       }
       return ''
     }
@@ -996,6 +1009,8 @@ html[data-animaciones="off"] .ruta-actividad--verde::after {
   border-radius: 1.25rem;
 }
 .tarea-u1__titulos { min-width: 0; }
+/* U4-01: en la Unidad 4 la cabecera lleva el violeta de la unidad */
+.tarea-u1--color-violeta .tarea-u1__cabecera { border-left: 6px solid #6b55c0; }
 .tarea-u1__titulo { margin: 0; font: 700 1.05rem 'Lexend', system-ui, sans-serif; color: #14233b; line-height: 1.25; }
 .tarea-u1__paso { margin: 0.125rem 0 0; font-size: 0.875rem; color: #52627a; }
 .tarea-u1__barra { grid-column: 1 / -1; }

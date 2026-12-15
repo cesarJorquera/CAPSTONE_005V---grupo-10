@@ -161,3 +161,40 @@ export function continuarUnidad3(camino) {
     destino: { name: 'ruta-unidad3' }
   }
 }
+
+/**
+ * U4-01: propuesta de la tarjeta "Continuar" cuando la Unidad 3 ya está aprobada.
+ * @param {Array} nodos  nodos de la Unidad 4 con `estado` (ver progresoRuta.estadoDeNodos)
+ * @returns {object} lo que muestra la tarjeta (mismo formato que elegirContinuar)
+ */
+export function continuarUnidad4(nodos) {
+  const { hechos, total } = contarPasos(nodos)
+  // El opcional ("Titulares que engañan") no se propone aquí: sigue a mano en el camino
+  const siguiente = nodos.find(n => n.estado === 'disponible' && n.tipo !== 'opcional')
+  if (siguiente) {
+    const nueva = hechos === 0
+    return {
+      tipo: 'unidad4',
+      etiqueta: nueva ? 'Unidad 3 completada' : 'Tu siguiente paso',
+      titulo: nueva ? 'Aprende a leer con ojo crítico' : siguiente.titulo,
+      unidad: 'Unidad 4 · Ojo crítico',
+      detalle: `${hechos} de ${total} pasos`,
+      mensajeLeo: nueva
+        ? '¡Aprobaste la Unidad 3! Ahora vamos a leer con ojo crítico.'
+        : 'Sigamos con tu siguiente paso. Tú puedes.',
+      boton: nueva ? 'Empezar' : 'Continuar',
+      destino: siguiente.lectura
+        ? { name: 'desafio-unidad4' }
+        : { name: 'ruta-unidad4', query: { tarea: siguiente.tareaId } }
+    }
+  }
+  return {
+    tipo: 'unidad4',
+    etiqueta: 'Unidad 4 completada',
+    titulo: 'Repasa Ojo crítico',
+    unidad: 'Unidad 4 · Ojo crítico',
+    mensajeLeo: '¡Terminaste la Unidad 4! Puedes repetir los pasos y el desafío con otros temas.',
+    boton: 'Ver la unidad',
+    destino: { name: 'ruta-unidad4' }
+  }
+}

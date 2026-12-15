@@ -73,6 +73,21 @@ const TEXTOS = {
       textoCancelar: 'Seguir leyendo'
     }
   },
+  // U4-01: desafío final de la Unidad 4 ("El debate"), en formato prueba como las lecturas
+  desafio: {
+    navegar: {
+      titulo: '¿Salir del desafío?',
+      mensaje: 'Tus respuestas se guardan al terminar el desafío. Si sales ahora, las perderás.',
+      textoConfirmar: 'Salir',
+      textoCancelar: 'Seguir en el desafío'
+    },
+    'cerrar-sesion': {
+      titulo: '¿Cerrar sesión?',
+      mensaje: 'Estás en medio del desafío. Si cierras sesión ahora, perderás tus respuestas.',
+      textoConfirmar: 'Cerrar sesión',
+      textoCancelar: 'Seguir en el desafío'
+    }
+  },
   // UI-13: tarea de la Unidad 1. Cada respuesta se guarda al comprobarla, pero la tarea solo cuenta
   // como completada al pulsar "Terminar"; si sale antes, queda sin terminar.
   tarea: {

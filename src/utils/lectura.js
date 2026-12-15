@@ -1,5 +1,6 @@
 // src/utils/lectura.js
 // Lógica de las lecturas de la Unidad 3 (U3-01), sin pantalla: recibe datos y devuelve datos.
+// U4-01: también el desafío de la Unidad 4 ("El debate"), que suma el tipo 'semaforo'.
 //  - Sorteo de la variante de texto y de las preguntas de una jugada.
 //  - Mezcla de alternativas, fichas y elementos para ordenar.
 //  - Corrección de cada respuesta y su versión legible (revisión final y Leo Dash).
@@ -72,6 +73,10 @@ export function prepararPregunta(pregunta, azar = Math.random) {
   if (pregunta.tipo === 'clasificar') {
     preparada.orden = mezclar(indices(pregunta.fichas.length), azar)
   }
+  // U4-01: Semáforo de fuentes (desafío de la Unidad 4): se mezclan las razones
+  if (pregunta.tipo === 'semaforo') {
+    preparada.orden = mezclar(indices(pregunta.razones.length), azar)
+  }
   if (pregunta.tipo === 'ordenar') {
     const n = pregunta.elementos.length
     let orden = mezclar(indices(n), azar)
@@ -92,6 +97,7 @@ export function valorInicial(pregunta) {
     case 'clasificar': return {}
     case 'ordenar': return []
     case 'evidencia': return { opcion: null, oracion: null }
+    case 'semaforo': return { nivel: null, razon: null } // U4-01
     default: return null
   }
 }
@@ -103,6 +109,7 @@ export function estaRespondida(pregunta, valor) {
     case 'clasificar': return !!valor && pregunta.fichas.every((_, i) => valor[i] !== undefined)
     case 'ordenar': return Array.isArray(valor) && valor.length === pregunta.elementos.length && valor.every(v => v !== null && v !== undefined)
     case 'evidencia': return !!valor && valor.opcion !== null && Array.isArray(valor.oracion)
+    case 'semaforo': return !!valor && valor.nivel !== null && valor.nivel !== undefined && valor.razon !== null && valor.razon !== undefined // U4-01
     default: return valor !== null && valor !== undefined
   }
 }
@@ -130,6 +137,9 @@ export function esCorrecta(pregunta, valor) {
     case 'evidencia':
       return valor.opcion === pregunta.correcta &&
         pregunta.evidencia.some(o => mismaOracion(o, valor.oracion))
+    // U4-01: correcta solo si aciertan el nivel y la razón
+    case 'semaforo':
+      return valor.nivel === pregunta.nivel && valor.razon === pregunta.correcta
     default:
       return false
   }
@@ -166,9 +176,17 @@ export function respuestaLegible(pregunta, valor, documentos = null) {
       return valor.map((indice, posicion) => (posicion + 1) + '. ' + pregunta.elementos[indice]).join(' ')
     case 'evidencia':
       return pregunta.opciones[valor.opcion] + ' (evidencia: ' + nombreOracion(valor.oracion, documentos) + ')'
+    case 'semaforo': // U4-01
+      return nombreNivel(valor.nivel) + '. ' + pregunta.razones[valor.razon]
     default:
       return ''
   }
+}
+
+// U4-01: nombre de cada nivel del Semáforo de fuentes
+const NOMBRES_NIVEL = { confiable: 'Confiable', dudosa: 'Dudosa', no_confiable: 'No confiable' }
+function nombreNivel(nivel) {
+  return NOMBRES_NIVEL[nivel] || String(nivel)
 }
 
 /** Respuesta correcta en palabras (revisión final). */
@@ -188,6 +206,8 @@ export function correctaLegible(pregunta, documentos = null) {
       return pregunta.elementos.map((e, i) => (i + 1) + '. ' + e).join(' ')
     case 'evidencia':
       return pregunta.opciones[pregunta.correcta] + ' (evidencia: ' + nombreOracion(pregunta.evidencia[0], documentos) + ')'
+    case 'semaforo': // U4-01
+      return nombreNivel(pregunta.nivel) + '. ' + pregunta.razones[pregunta.correcta]
     default:
       return ''
   }

@@ -21,7 +21,7 @@ export default {
   props: {
     valor: { type: Number, default: 0 },
     maximo: { type: Number, default: 100 },
-    /** azul | verde | ambar */
+    /** azul | verde | ambar | violeta (U4-01) */
     color: { type: String, default: 'azul' },
     /** Texto para lectores de pantalla, p. ej. "Avance de la Unidad 1" */
     etiqueta: { type: String, default: 'Avance' },
@@ -54,6 +54,8 @@ export default {
 .leo-progreso--azul .leo-progreso__relleno { background: #2568c4; }
 .leo-progreso--verde .leo-progreso__relleno { background: #1f7a47; }
 .leo-progreso--ambar .leo-progreso__relleno { background: #b07a00; }
+/* U4-01: violeta de la Unidad 4 */
+.leo-progreso--violeta .leo-progreso__relleno { background: #6b55c0; }
 
 @media (prefers-reduced-motion: reduce) {
   .leo-progreso__relleno { transition: none; }

@@ -2,10 +2,11 @@
   <!-- UI-13: camino de la Unidad 1 con el estilo del resto de la app (como la Unidad 3):
        cabecera en tarjeta con Leo, barra de avance en tarjeta y pasos numerados con botón.
        El diseño anterior queda comentado al final de esta plantilla. -->
-  <main class="ru1" data-test="ruta-unidad1">
+  <!-- U4-01: el mismo camino sirve a la Unidad 4 (props numero, color y bloqueada) -->
+  <main class="ru1" :class="'ru1--' + color" :data-test="'ruta-unidad' + numero">
     <section class="ru1__cabecera" aria-labelledby="ru1-titulo">
       <div class="ru1__texto">
-        <p class="ru1__ante">Unidad 1</p>
+        <p class="ru1__ante">Unidad {{ numero }}</p>
         <h1 id="ru1-titulo" class="ru1__titulo">{{ unidad.titulo }}</h1>
         <p class="ru1__desc">{{ unidad.descripcion }}</p>
         <p v-if="mensaje" class="ru1__mensaje" role="status" data-test="ruta-mensaje">{{ mensaje }}</p>
@@ -35,14 +36,14 @@
         <LeoBarraProgreso
           :valor="obligatoriosListos"
           :maximo="Math.max(obligatoriosTotal, 1)"
-          color="azul"
-          etiqueta="Avance de la Unidad 1"
+          :color="color"
+          :etiqueta="'Avance de la Unidad ' + numero"
         />
       </div>
 
       <ol class="ru1__nodos">
         <li
-          v-for="(nodo, i) in nodos"
+          v-for="(nodo, i) in nodosVisibles"
           :key="nodo.id"
           class="ru1__nodo"
           :class="['ru1__nodo--' + nodo.estado, { 'ru1__nodo--opcional': nodo.tipo === 'opcional' }]"
@@ -148,10 +149,20 @@ export default {
     mensaje: { type: String, default: '' },
     estadoLeo: { type: String, default: 'saluda' },
     mostrarLeo: { type: Boolean, default: true },
-    cargando: { type: Boolean, default: false }
+    cargando: { type: Boolean, default: false },
+    // U4-01: número y color de la unidad ('azul' = Unidad 1, 'violeta' = Unidad 4)
+    numero: { type: Number, default: 1 },
+    color: { type: String, default: 'azul' },
+    // U4-01: unidad todavía cerrada (falta aprobar la anterior): todos los pasos se ven bloqueados
+    bloqueada: { type: Boolean, default: false }
   },
   emits: ['abrir'],
   computed: {
+    // U4-01: con la unidad cerrada, todos los pasos se muestran bloqueados
+    nodosVisibles() {
+      if (!this.bloqueada) return this.nodos
+      return this.nodos.map(n => (n.estado === 'pronto' ? n : { ...n, estado: 'bloqueado' }))
+    },
     obligatorios() {
       return this.nodos.filter(n => TIPOS_OBLIGATORIOS.includes(n.tipo))
     },
@@ -285,6 +296,13 @@ export default {
 .ru1__nodo--bloqueado .ru1__info b,
 .ru1__nodo--pronto .ru1__info b { color: #52627a; }
 .ru1__nodo--opcional { border-style: dashed; }
+
+/* U4-01: Unidad 4 en violeta */
+.ru1--violeta .ru1__cabecera { border-left-color: #6b55c0; }
+.ru1--violeta .ru1__ante { color: #5a45a8; }
+.ru1--violeta .ru1__mensaje { background: #ece8fa; color: #5a45a8; }
+.ru1--violeta .ru1__nodo--disponible { border-color: #6b55c0; }
+.ru1--violeta .ru1__nodo--disponible .ru1__num { background: #ece8fa; color: #5a45a8; }
 
 @media (max-width: 639px) {
   .ru1__leo { display: none; }

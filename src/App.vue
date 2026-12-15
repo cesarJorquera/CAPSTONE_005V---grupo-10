@@ -248,6 +248,11 @@ export default {
           return { esDocente: this.esDocente }
         case 'lectura-unidad3':
           return { nodoId: route.params.nodoId, esDocente: this.esDocente }
+        // U4-01
+        case 'ruta-unidad4':
+          return { esDocente: this.esDocente }
+        case 'desafio-unidad4':
+          return { nodoId: 'u4-debate', unidadId: 'u4', esDocente: this.esDocente }
         case 'leoia':
           // UI-07: el nombre es solo para el saludo de Leo
           return { playerName: this.playerName }
@@ -296,7 +301,8 @@ export default {
             'start-game4': this.handleStartGame4,
             'abrir-ruta': this.irARuta,
             'abrir-ruta-unidad2': this.irARutaUnidad2,
-            'abrir-ruta-unidad3': () => this.$router.push({ name: 'ruta-unidad3' }) // U3-01
+            'abrir-ruta-unidad3': () => this.$router.push({ name: 'ruta-unidad3' }), // U3-01
+            'abrir-ruta-unidad4': () => this.$router.push({ name: 'ruta-unidad4' }) // U4-01
           }
         case 'ruta':
           return { salir: this.goToProgreso }
@@ -314,6 +320,15 @@ export default {
             salir: () => this.$router.push({ name: 'ruta-unidad3' }),
             'abrir-lectura': nodoId => this.$router.push({ name: 'lectura-unidad3', params: { nodoId } })
           }
+        // U4-01
+        case 'ruta-unidad4':
+          return {
+            salir: this.goToProgreso,
+            'abrir-desafio': () => this.$router.push({ name: 'desafio-unidad4' }),
+            'abrir-unidad3': () => this.$router.push({ name: 'ruta-unidad3' })
+          }
+        case 'desafio-unidad4':
+          return { salir: () => this.$router.push({ name: 'ruta-unidad4' }) }
         case 'docente':
           return {
             'elegir-aula': () => this.$router.push({ name: 'docente-aula' }),
