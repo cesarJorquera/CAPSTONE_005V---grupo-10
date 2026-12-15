@@ -6,6 +6,9 @@
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build",
     "lint": "vue-cli-service lint",
+    "test:unit": "node --import ./pruebas-automatizadas/unitarias/cargar.mjs --test pruebas-automatizadas/unitarias/*.test.mjs",
+    "test:e2e:servidor": "node pruebas-automatizadas/e2e/servidor-simulado.cjs",
+    "test:e2e": "node --import ./pruebas-automatizadas/unitarias/cargar.mjs pruebas-automatizadas/e2e/pruebas.mjs",
     "test": "node --import ./pruebas/cargar-src.mjs --test pruebas/unidades.test.mjs pruebas/tracker.test.mjs"
   },
   "dependencies": {

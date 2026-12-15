@@ -1,0 +1,491 @@
+{
+ "students": [
+  {
+   "id": 1,
+   "name": "Jugador 1",
+   "isTeacher": true,
+   "activeDays": 0,
+   "periodSkills": [],
+   "totalAnswers": 0,
+   "totalSessions": 0,
+   "bestStreakDays": 0,
+   "correctAnswers": 0,
+   "lastActivityAt": null,
+   "periodSessions": [],
+   "passedActivities": [],
+   "abandonedSessions": 0,
+   "completedSessions": 0,
+   "currentStreakDays": 0,
+   "completedActivities": []
+  },
+  {
+   "id": 2,
+   "name": "Jugador 2",
+   "isTeacher": false,
+   "activeDays": 1,
+   "periodSkills": [
+    {
+     "code": "reading.hacer_inferencias",
+     "unitId": 2,
+     "attempts": 1,
+     "firstCorrect": 1,
+     "firstAttempts": 1,
+     "correctAttempts": 1
+    },
+    {
+     "code": "language.connector",
+     "unitId": 3,
+     "attempts": 1,
+     "firstCorrect": 1,
+     "firstAttempts": 1,
+     "correctAttempts": 1
+    },
+    {
+     "code": "reading.identificar_idea_principal",
+     "unitId": 3,
+     "attempts": 1,
+     "firstCorrect": 1,
+     "firstAttempts": 1,
+     "correctAttempts": 1
+    },
+    {
+     "code": "reading.identificar_causa_efecto",
+     "unitId": 3,
+     "attempts": 2,
+     "firstCorrect": 2,
+     "firstAttempts": 2,
+     "correctAttempts": 2
+    },
+    {
+     "code": "reading.identificar_detalles_especificos",
+     "unitId": 3,
+     "attempts": 1,
+     "firstCorrect": 1,
+     "firstAttempts": 1,
+     "correctAttempts": 1
+    },
+    {
+     "code": "reading.hacer_inferencias",
+     "unitId": 3,
+     "attempts": 1,
+     "firstCorrect": 0,
+     "firstAttempts": 1,
+     "correctAttempts": 0
+    },
+    {
+     "code": "reading.hacer_inferencias",
+     "unitId": 1,
+     "attempts": 6,
+     "firstCorrect": 6,
+     "firstAttempts": 6,
+     "correctAttempts": 6
+    }
+   ],
+   "totalAnswers": 13,
+   "totalSessions": 3,
+   "bestStreakDays": 1,
+   "correctAnswers": 12,
+   "lastActivityAt": "2026-12-14T20:25:54.757075+00:00",
+   "periodSessions": [
+    {
+     "total": 1,
+     "unitId": 1,
+     "abandoned": 0,
+     "completed": 1,
+     "inProgress": 0
+    },
+    {
+     "total": 1,
+     "unitId": 2,
+     "abandoned": 0,
+     "completed": 1,
+     "inProgress": 0
+    },
+    {
+     "total": 1,
+     "unitId": 3,
+     "abandoned": 0,
+     "completed": 1,
+     "inProgress": 0
+    }
+   ],
+   "passedActivities": [
+    {
+     "gameId": 3,
+     "contentId": "u2-tono-ironia"
+    },
+    {
+     "gameId": 6,
+     "contentId": "u3-noticia"
+    },
+    {
+     "gameId": 5,
+     "contentId": "u1-sustantivos"
+    }
+   ],
+   "abandonedSessions": 0,
+   "completedSessions": 3,
+   "currentStreakDays": 1,
+   "completedActivities": [
+    {
+     "gameId": 3,
+     "contentId": "u2-tono-ironia"
+    },
+    {
+     "gameId": 6,
+     "contentId": "u3-noticia"
+    },
+    {
+     "gameId": 5,
+     "contentId": "u1-sustantivos"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Jugador 3",
+   "isTeacher": false,
+   "activeDays": 1,
+   "periodSkills": [
+    {
+     "code": "language.connector",
+     "unitId": 3,
+     "attempts": 2,
+     "firstCorrect": 0,
+     "firstAttempts": 2,
+     "correctAttempts": 0
+    },
+    {
+     "code": "reading.identificar_idea_principal",
+     "unitId": 3,
+     "attempts": 2,
+     "firstCorrect": 2,
+     "firstAttempts": 2,
+     "correctAttempts": 2
+    },
+    {
+     "code": "reading.ordenar_secuencia",
+     "unitId": 3,
+     "attempts": 1,
+     "firstCorrect": 0,
+     "firstAttempts": 1,
+     "correctAttempts": 0
+    },
+    {
+     "code": "reading.identificar_detalles_especificos",
+     "unitId": 3,
+     "attempts": 1,
+     "firstCorrect": 1,
+     "firstAttempts": 1,
+     "correctAttempts": 1
+    }
+   ],
+   "totalAnswers": 6,
+   "totalSessions": 1,
+   "bestStreakDays": 1,
+   "correctAnswers": 3,
+   "lastActivityAt": "2026-12-14T20:25:54.758693+00:00",
+   "periodSessions": [
+    {
+     "total": 1,
+     "unitId": 3,
+     "abandoned": 0,
+     "completed": 1,
+     "inProgress": 0
+    }
+   ],
+   "passedActivities": [],
+   "abandonedSessions": 0,
+   "completedSessions": 1,
+   "currentStreakDays": 1,
+   "completedActivities": [
+    {
+     "gameId": 6,
+     "contentId": "u3-noticia"
+    }
+   ]
+  }
+ ],
+ "periodDays": 30,
+ "generatedAt": "2026-12-14T20:25:54.785812+00:00",
+ "recentResponses": [
+  {
+   "id": 19,
+   "gameId": 6,
+   "itemId": "u3-noticia-a-q10",
+   "unitId": 3,
+   "userId": 3,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.758693+00:00",
+   "studentName": "Jugador 3",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.identificar_idea_principal",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 18,
+   "gameId": 6,
+   "itemId": "u3-noticia-a-q09",
+   "unitId": 3,
+   "userId": 3,
+   "correct": false,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.758693+00:00",
+   "studentName": "Jugador 3",
+   "attemptNumber": 1,
+   "assessmentCode": "language.connector",
+   "incorrectAnswer": {
+    "tipo": "elegir",
+    "respuesta": "Respuesta incorrecta de ejemplo"
+   }
+  },
+  {
+   "id": 17,
+   "gameId": 6,
+   "itemId": "u3-noticia-a-q07",
+   "unitId": 3,
+   "userId": 3,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.758693+00:00",
+   "studentName": "Jugador 3",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.identificar_detalles_especificos",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 16,
+   "gameId": 6,
+   "itemId": "u3-noticia-a-q05",
+   "unitId": 3,
+   "userId": 3,
+   "correct": false,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.758693+00:00",
+   "studentName": "Jugador 3",
+   "attemptNumber": 1,
+   "assessmentCode": "language.connector",
+   "incorrectAnswer": {
+    "tipo": "elegir",
+    "respuesta": "Respuesta incorrecta de ejemplo"
+   }
+  },
+  {
+   "id": 15,
+   "gameId": 6,
+   "itemId": "u3-noticia-a-q03",
+   "unitId": 3,
+   "userId": 3,
+   "correct": false,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.758693+00:00",
+   "studentName": "Jugador 3",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.ordenar_secuencia",
+   "incorrectAnswer": {
+    "tipo": "elegir",
+    "respuesta": "Respuesta incorrecta de ejemplo"
+   }
+  },
+  {
+   "id": 14,
+   "gameId": 6,
+   "itemId": "u3-noticia-a-q01",
+   "unitId": 3,
+   "userId": 3,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.758693+00:00",
+   "studentName": "Jugador 3",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.identificar_idea_principal",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 13,
+   "gameId": 6,
+   "itemId": "u3-noticia-a-q08",
+   "unitId": 3,
+   "userId": 2,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.757075+00:00",
+   "studentName": "Jugador 2",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.identificar_causa_efecto",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 12,
+   "gameId": 6,
+   "itemId": "u3-noticia-a-q06",
+   "unitId": 3,
+   "userId": 2,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.757075+00:00",
+   "studentName": "Jugador 2",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.identificar_detalles_especificos",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 11,
+   "gameId": 6,
+   "itemId": "u3-noticia-a-q05",
+   "unitId": 3,
+   "userId": 2,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.757075+00:00",
+   "studentName": "Jugador 2",
+   "attemptNumber": 1,
+   "assessmentCode": "language.connector",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 10,
+   "gameId": 6,
+   "itemId": "u3-noticia-a-q04",
+   "unitId": 3,
+   "userId": 2,
+   "correct": false,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.757075+00:00",
+   "studentName": "Jugador 2",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.hacer_inferencias",
+   "incorrectAnswer": {
+    "tipo": "elegir",
+    "respuesta": "Respuesta incorrecta de ejemplo"
+   }
+  },
+  {
+   "id": 9,
+   "gameId": 6,
+   "itemId": "u3-noticia-a-q02",
+   "unitId": 3,
+   "userId": 2,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.757075+00:00",
+   "studentName": "Jugador 2",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.identificar_causa_efecto",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 8,
+   "gameId": 6,
+   "itemId": "u3-noticia-a-q01",
+   "unitId": 3,
+   "userId": 2,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.757075+00:00",
+   "studentName": "Jugador 2",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.identificar_idea_principal",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 7,
+   "gameId": 3,
+   "itemId": "u2-tono-ironia-q1",
+   "unitId": 2,
+   "userId": 2,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.756557+00:00",
+   "studentName": "Jugador 2",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.hacer_inferencias",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 6,
+   "gameId": 5,
+   "itemId": "u1-sustantivos-q6",
+   "unitId": 1,
+   "userId": 2,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.752368+00:00",
+   "studentName": "Jugador 2",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.hacer_inferencias",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 5,
+   "gameId": 5,
+   "itemId": "u1-sustantivos-q5",
+   "unitId": 1,
+   "userId": 2,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.752368+00:00",
+   "studentName": "Jugador 2",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.hacer_inferencias",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 4,
+   "gameId": 5,
+   "itemId": "u1-sustantivos-q4",
+   "unitId": 1,
+   "userId": 2,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.752368+00:00",
+   "studentName": "Jugador 2",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.hacer_inferencias",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 3,
+   "gameId": 5,
+   "itemId": "u1-sustantivos-q3",
+   "unitId": 1,
+   "userId": 2,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.752368+00:00",
+   "studentName": "Jugador 2",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.hacer_inferencias",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 2,
+   "gameId": 5,
+   "itemId": "u1-sustantivos-q2",
+   "unitId": 1,
+   "userId": 2,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.752368+00:00",
+   "studentName": "Jugador 2",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.hacer_inferencias",
+   "incorrectAnswer": null
+  },
+  {
+   "id": 1,
+   "gameId": 5,
+   "itemId": "u1-sustantivos-q1",
+   "unitId": 1,
+   "userId": 2,
+   "correct": true,
+   "isTeacher": false,
+   "answeredAt": "2026-12-14T20:25:54.752368+00:00",
+   "studentName": "Jugador 2",
+   "attemptNumber": 1,
+   "assessmentCode": "reading.hacer_inferencias",
+   "incorrectAnswer": null
+  }
+ ]
+}
